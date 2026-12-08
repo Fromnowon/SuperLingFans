@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-2311121ff034d607",
+  "buildId": "local-bf4c4f63bad7b3e2",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -6135,9 +6135,9 @@
           "script": {
             "scriptId": "voice_navi_redirect_bingo_hook",
             "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@648fb7731e6b73ce",
-            "bytes": 246791,
-            "sha256": "74a017d05b72bb9db9c40209e8e3f33a0f2db38efde002e794ebf975a496f590",
+            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@58dcb79403ed9359",
+            "bytes": 249151,
+            "sha256": "6b61411c86ee664a4a6f63c51b028cce7aa60d5185dffdaf99a2485bcfab9349",
             "planBindings": [
               "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
             ]
@@ -7887,9 +7887,9 @@
     {
       "scriptId": "voice_navi_redirect_bingo_hook",
       "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@648fb7731e6b73ce",
-      "bytes": 246791,
-      "sha256": "74a017d05b72bb9db9c40209e8e3f33a0f2db38efde002e794ebf975a496f590",
+      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@58dcb79403ed9359",
+      "bytes": 249151,
+      "sha256": "6b61411c86ee664a4a6f63c51b028cce7aa60d5185dffdaf99a2485bcfab9349",
       "planBindings": [
         "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
       ]
