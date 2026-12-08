@@ -2037,6 +2037,30 @@
         "-B",
         "iife"
       ]
+    },
+    {
+      "id": "voice_navi_redirect_bingo_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "psmap_suppress_bingo_hook",
+      "source": "tools/frida-agent/src/psmap_suppress_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/psmap_suppress_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
     }
   ]
 }
