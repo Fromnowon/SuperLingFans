@@ -78,6 +78,26 @@ public final class LocalScriptPackagingTest {
     }
 
     @Test
+    public void compatibilityIgnoresSystemVersionWithinModelAndSdk() throws Exception {
+        Path path = Paths.get(System.getProperty("user.dir"))
+                .resolve("src/main/assets/frida/local_hooks.json");
+        LocalHookManifest manifest = LocalHookManifest.parse(Files.readAllBytes(path));
+        LocalHookManifest.Contract huaqin = manifest.findContract("hvac_popup_hook", "huaqin");
+        assertNotNull(huaqin);
+        assertTrue(huaqin.compatibility.matches("HUAQIN", 33, "TKQ1.250228.001 test-keys", "999"));
+        assertFalse(huaqin.compatibility.matches("HUAQIN", 32, "TKQ1.231110.001 test-keys", ""));
+        assertFalse(huaqin.compatibility.matches("F510C", 33, "TKQ1.231110.001 test-keys", ""));
+
+        LocalHookManifest.Contract f510c = manifest.findContract("usb_grant_hook", "f510c");
+        assertNotNull(f510c);
+        assertTrue(f510c.compatibility.matches("F510C", 28, "V4.1.36", "136"));
+        assertTrue(f510c.compatibility.matches("F510C", 28, "V4.1.39", "139"));
+        assertTrue(f510c.compatibility.matches("F510C", 28, "V9.9.9", "999"));
+        assertFalse(f510c.compatibility.matches("F510C", 33, "V4.1.39", "139"));
+        assertFalse(f510c.compatibility.matches("F510S", 28, "V4.1.39", "139"));
+    }
+
+    @Test
     public void previewAnyCompatibilityMatchesLocalRuntime() throws Exception {
         Path path = Paths.get(System.getProperty("user.dir"))
                 .resolve("src/main/assets/frida/local_hooks.json");

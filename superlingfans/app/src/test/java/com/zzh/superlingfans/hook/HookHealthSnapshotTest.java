@@ -89,6 +89,35 @@ public final class HookHealthSnapshotTest {
     }
 
     @Test
+    public void f510cDesktopHomeButtonRuntimeWithoutStandaloneMarkersIsHealthy() {
+        Map<String, String> responses = new LinkedHashMap<>();
+        responses.put("getprop ro.build.version.sdk", "28");
+        responses.put("settings get global tice_car_model", "F510C");
+        responses.put("getprop ro.build.display.id", "V4.1.39");
+        VehicleProfileResolver.Profile profile = new VehicleProfileResolver(
+                command -> responses.getOrDefault(command, "")).resolve();
+        Set<String> ids = Collections.singleton("home_button_hook");
+        HookHealthSnapshotCollector.Request request = new HookHealthSnapshotCollector().create(
+                profile, ids, Collections.emptyMap(), protocolVersions(profile, ids), null);
+        HookHealthSnapshotCollector.PlanSpec primary = request.plans.get(0);
+        String output = validOutput(request)
+                .replace(primary.key + ".state=installed", primary.key + ".state=")
+                .replace(primary.key + ".pid=100", primary.key + ".pid=")
+                .replace(primary.key + ".version=" + primary.expectedProtocolVersion,
+                        primary.key + ".version=")
+                .replace(primary.key + ".mode=f510c", primary.key + ".mode=")
+                .replace(primary.key + ".enabled=1", primary.key + ".enabled=")
+                .replace(primary.key + ".desktop_version=",
+                        primary.key + ".desktop_version=systemui_home_button_xg510c_hook@desktop");
+
+        HookHealthEvaluator.Evaluation evaluation = new HookHealthEvaluator().evaluate(
+                request, new HookHealthSnapshotParser().parse(output, request));
+        assertTrue(evaluation.abnormalFeatureIds.isEmpty());
+        assertEquals(HookHealthEvaluator.State.HEALTHY,
+                evaluation.states.get("home_button_hook"));
+    }
+
+    @Test
     public void runtimeTransitionRequiresReadyInsteadOfInstalled() {
         VehicleProfileResolver resolver = new VehicleProfileResolver(command ->
                 command.contains("ro.build.version.sdk") ? "33" : "");

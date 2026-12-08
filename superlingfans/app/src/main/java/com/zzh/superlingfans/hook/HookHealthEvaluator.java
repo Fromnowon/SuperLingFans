@@ -84,6 +84,16 @@ public final class HookHealthEvaluator {
             }
         }
         if (livePids.isEmpty()) return spec.plan.optional ? State.HEALTHY : State.WAITING_TARGET;
+        if ("home_button_hook".equals(spec.featureId)) {
+            String primaryState = snapshot.values.get(spec.key + ".state");
+            String primaryVersion = snapshot.values.get(spec.key + ".version");
+            String desktopVersion = snapshot.values.get(spec.key + ".desktop_version");
+            if ((primaryState == null || primaryState.isEmpty())
+                    && (primaryVersion == null || primaryVersion.isEmpty())
+                    && desktopVersion != null && !desktopVersion.isEmpty()) {
+                return State.HEALTHY;
+            }
+        }
         String pidValue = snapshot.values.get(spec.key + ".pid");
         int markerPid;
         try { markerPid = Integer.parseInt(pidValue == null ? "" : pidValue.trim()); }

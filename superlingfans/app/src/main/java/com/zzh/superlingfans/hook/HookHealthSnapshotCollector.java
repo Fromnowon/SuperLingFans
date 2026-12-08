@@ -126,6 +126,10 @@ public final class HookHealthSnapshotCollector {
                         spec.key + ".enabled", spec.plan.enabledProp);
             }
             registerProp(command, required, propertyKeys, spec.key + ".hash", spec.plan.runtimeConfigHashProp);
+            if ("home_button_hook".equals(spec.featureId)) {
+                registerProp(command, required, propertyKeys,
+                        spec.key + ".desktop_version", "debug.lf.systemui_home_xg510c_version");
+            }
         }
         command.append("; printf '").append(PROPERTIES_BEGIN)
                 .append("\\n'; getprop; printf '").append(PROPERTIES_END)

@@ -235,9 +235,8 @@ public final class LocalHookManifest {
 
         public boolean matches(@NonNull String model, int sdkInt, @NonNull String displayId,
                                @NonNull String systemVersionCode) {
-            if (!models.contains(model) || !sdkInts.contains(sdkInt)) return false;
-            if (displayIds.contains(ANY) && systemVersionCodes.contains(ANY)) return true;
-            return displayIds.contains(displayId) && systemVersionCodes.contains(systemVersionCode);
+            // 系统版本仅保留为测试基线元数据，运行时只按车型和 SDK 收口。
+            return models.contains(model) && sdkInts.contains(sdkInt);
         }
     }
 
