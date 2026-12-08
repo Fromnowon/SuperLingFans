@@ -1,0 +1,10 @@
+<resources>
+    <color name="super_lingfans_background">#15191B</color>
+    <color name="super_lingfans_surface">#1D2326</color>
+    <color name="super_lingfans_text">#F0F4F3</color>
+    <color name="super_lingfans_muted">#A9B5B4</color>
+    <color name="super_lingfans_accent">#58BDB0</color>
+    <color name="super_lingfans_on_accent">#10201E</color>
+    <color name="super_lingfans_warning">#D9A24E</color>
+    <color name="super_lingfans_danger">#DF7373</color>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">超级菱粉</string>
+    <string name="super_lingfans_notification_channel">车机增强服务</string>
+    <string name="super_lingfans_notification_channel_description">保持已开启的车机增强功能可用</string>
+    <string name="super_lingfans_notification_waiting">正在等待车机服务</string>
+    <string name="super_lingfans_notification_restoring">正在恢复已开启功能</string>
+    <string name="super_lingfans_notification_ready">车机增强功能已就绪</string>
+</resources>

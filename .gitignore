@@ -1,0 +1,9 @@
+.gradle/
+build/
+tmp/
+node_modules/
+local.properties
+signing.properties
+*.jks
+*.keystore
+*.iml

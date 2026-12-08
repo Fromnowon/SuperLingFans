@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "artifactType": "lingfans-inject",
+  "releaseSequence": 8,
+  "publishedAt": "2026-11-02T12:05:35Z",
+  "version": "17.30.0",
+  "abi": "arm64-v8a",
+  "minimumShellApi": 28,
+  "asset": "frida-inject-17.30.0",
+  "compression": "gzip",
+  "compressedSize": 23447584,
+  "compressedSha256": "d20e5fbcbe13fca40ac01356dc4d3b9d3678fcce1ddda98fbe19f6a04a74b3f3",
+  "executableSize": 53284080,
+  "executableSha256": "100b0be228e86f4738f7449432b8eafa8d179bdbba6b678c62effd53952cf6e9"
+}

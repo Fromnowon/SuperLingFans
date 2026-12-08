@@ -1,0 +1,2042 @@
+{
+  "hooks": [
+    {
+      "id": "bluetooth_ble_repair_huaqin_hook",
+      "source": "tools/frida-agent/src/bluetooth_ble_repair_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/bluetooth_ble_repair_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "bluetooth_ble_repair_huaqin_gocsdk_hook",
+      "source": "tools/frida-agent/src/bluetooth_ble_repair_huaqin_gocsdk_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/bluetooth_ble_repair_huaqin_gocsdk_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "bluetooth_ble_repair_f510s_hook",
+      "source": "tools/frida-agent/src/bluetooth_ble_repair_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/bluetooth_ble_repair_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "location_stability_f510s_hook",
+      "source": "tools/frida-agent/src/location_stability_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/location_stability_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_traffic_signal_f511s_hook",
+      "source": "tools/frida-agent/src/systemui_traffic_signal_f511s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_traffic_signal_f511s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "f510s_advanced_audio_mode",
+      "source": "tools/frida-agent/src/f510s_advanced_audio_mode.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/f510s_advanced_audio_mode.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "f511s_door_state_hook",
+      "source": "tools/frida-agent/src/f511s_door_state_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/f511s_door_state_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "f511s_advanced_audio_mode",
+      "source": "tools/frida-agent/src/f511s_advanced_audio_mode.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/f511s_advanced_audio_mode.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "f520m0_advanced_audio_mode",
+      "source": "tools/frida-agent/src/f520m0_advanced_audio_mode.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/f520m0_advanced_audio_mode.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_huaqin_hook",
+      "source": "tools/frida-agent/src/activityview_permission_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "floating_activityview_permission_f510c_hook",
+      "source": "tools/frida-agent/src/floating_activityview_permission_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/floating_activityview_permission_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_alert_activityview_f510c_hook",
+      "source": "tools/frida-agent/src/system_alert_activityview_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_alert_activityview_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_alert_activityview_huaqin_hook",
+      "source": "tools/frida-agent/src/system_alert_activityview_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_alert_activityview_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_alert_activityview_f510s_hook",
+      "source": "tools/frida-agent/src/system_alert_activityview_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_alert_activityview_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_alert_activityview_f410s_hook",
+      "source": "tools/frida-agent/src/system_alert_activityview_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_alert_activityview_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_a9_f510s_hook",
+      "source": "tools/frida-agent/src/activityview_permission_a9_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_a9_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_a9_f410s_hook",
+      "source": "tools/frida-agent/src/activityview_permission_a9_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_a9_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_a9_f510c_hook",
+      "source": "tools/frida-agent/src/activityview_permission_a9_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_a9_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "home_button_f410s_hook",
+      "source": "tools/frida-agent/src/home_button_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/home_button_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "home_button_f510c_hook",
+      "source": "tools/frida-agent/src/home_button_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/home_button_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "original_launcher_f510c_hook",
+      "source": "tools/frida-agent/src/original_launcher_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/original_launcher_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "original_launcher_f520m0_hook",
+      "source": "tools/frida-agent/src/original_launcher_f520m0_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/original_launcher_f520m0_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_topbar_f510c_hook",
+      "source": "tools/frida-agent/src/systemui_topbar_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_topbar_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_inneravm_speed_unlock_f510c_hook",
+      "source": "tools/frida-agent/src/sgmw_inneravm_speed_unlock_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_inneravm_speed_unlock_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_launcher_avm_speed_unlock_huaqin_hook",
+      "source": "tools/frida-agent/src/sgmw_launcher_avm_speed_unlock_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_launcher_avm_speed_unlock_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "amapauto_immersive_huaqin_hook",
+      "source": "tools/frida-agent/src/amapauto_immersive_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/amapauto_immersive_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "amapauto_immersive_f510s_hook",
+      "source": "tools/frida-agent/src/amapauto_immersive_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/amapauto_immersive_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "amapauto_immersive_f510c_hook",
+      "source": "tools/frida-agent/src/amapauto_immersive_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/amapauto_immersive_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_optimization_huaqin_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_optimization_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_optimization_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_wheel_hardkey_hook",
+      "source": "tools/frida-agent/src/steering_wheel_hardkey_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_wheel_hardkey_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_f510s_hook",
+      "source": "tools/frida-agent/src/steering_key_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_voice_key_carinput_hook",
+      "source": "tools/frida-agent/src/steering_voice_key_carinput_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_voice_key_carinput_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_charge_popup_block_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_charge_popup_block_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_charge_popup_block_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_charge_popup_block_huaqin_hook",
+      "source": "tools/frida-agent/src/systemui_charge_popup_block_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_charge_popup_block_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_charge_popup_block_f520m0_hook",
+      "source": "tools/frida-agent/src/systemui_charge_popup_block_f520m0_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_charge_popup_block_f520m0_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_server_fullscreen_gesture_f510c_hook",
+      "source": "tools/frida-agent/src/system_server_fullscreen_gesture_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_server_fullscreen_gesture_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_server_fullscreen_gesture_f510s_hook",
+      "source": "tools/frida-agent/src/system_server_fullscreen_gesture_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_server_fullscreen_gesture_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_fullscreen_gesture_huaqin_hook",
+      "source": "tools/frida-agent/src/systemui_fullscreen_gesture_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_fullscreen_gesture_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_fullscreen_gesture_f520m0_hook",
+      "source": "tools/frida-agent/src/systemui_fullscreen_gesture_f520m0_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_fullscreen_gesture_f520m0_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_server_fullscreen_gesture_huaqin_action_hook",
+      "source": "tools/frida-agent/src/system_server_fullscreen_gesture_huaqin_action_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_server_fullscreen_gesture_huaqin_action_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_huaqin_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_f520m0_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_f520m0_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_f520m0_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_f510c_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "launcher_sidebar_vehicle_action_huaqin_hook",
+      "source": "tools/frida-agent/src/launcher_sidebar_vehicle_action_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/launcher_sidebar_vehicle_action_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_topbar_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_topbar_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_topbar_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_topbar_f511s_hook",
+      "source": "tools/frida-agent/src/systemui_topbar_f511s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_topbar_f511s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_home_button_xg510c_hook",
+      "source": "tools/frida-agent/src/systemui_home_button_xg510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_home_button_xg510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_huaqin_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_f520m0_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_f520m0_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_f520m0_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_third_party_music_huaqin_hook",
+      "source": "tools/frida-agent/src/systemui_third_party_music_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_third_party_music_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_third_party_music_f520m0_hook",
+      "source": "tools/frida-agent/src/systemui_third_party_music_f520m0_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_third_party_music_f520m0_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_camp_page_block_hook",
+      "source": "tools/frida-agent/src/voice_camp_page_block_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_camp_page_block_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "original_launcher_bingo_third_app_hook",
+      "source": "tools/frida-agent/src/original_launcher_bingo_third_app_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/original_launcher_bingo_third_app_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_navi_redirect_f410s_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_navi_redirect_f510s_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_navi_redirect_f510c_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_navi_redirect_huaqin_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_third_party_app_launch_hook",
+      "source": "tools/frida-agent/src/voice_third_party_app_launch_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_third_party_app_launch_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_third_party_app_launch_f510s_hook",
+      "source": "tools/frida-agent/src/voice_third_party_app_launch_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_third_party_app_launch_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_third_party_app_launch_eq100_hook",
+      "source": "tools/frida-agent/src/voice_third_party_app_launch_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_third_party_app_launch_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_third_party_app_launch_huaqin_hook",
+      "source": "tools/frida-agent/src/voice_third_party_app_launch_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_third_party_app_launch_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "wifi_saved_network_validation_hook",
+      "source": "tools/frida-agent/src/wifi_saved_network_validation_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/wifi_saved_network_validation_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_f510c_hook",
+      "source": "tools/frida-agent/src/steering_key_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_f410s_hook",
+      "source": "tools/frida-agent/src/steering_key_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_eq100_hook",
+      "source": "tools/frida-agent/src/steering_key_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_eq100l_hook",
+      "source": "tools/frida-agent/src/steering_key_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_bingo_hook",
+      "source": "tools/frida-agent/src/steering_key_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "steering_key_e260s_hook",
+      "source": "tools/frida-agent/src/steering_key_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/steering_key_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "packageinstaller_touch_unblock_f410s_hook",
+      "source": "tools/frida-agent/src/packageinstaller_touch_unblock_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/packageinstaller_touch_unblock_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_f410s_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "original_launcher_f410s_hook",
+      "source": "tools/frida-agent/src/original_launcher_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/original_launcher_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "wifi_auto_recovery_f410s_hook",
+      "source": "tools/frida-agent/src/wifi_auto_recovery_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/wifi_auto_recovery_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_f410s_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_third_party_music_f410s_hook",
+      "source": "tools/frida-agent/src/systemui_third_party_music_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_third_party_music_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_topbar_f410s_hook",
+      "source": "tools/frida-agent/src/systemui_topbar_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_topbar_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_server_fullscreen_gesture_f410s_hook",
+      "source": "tools/frida-agent/src/system_server_fullscreen_gesture_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_server_fullscreen_gesture_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_f410s_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_left_sidebar_remove_f410s_hook",
+      "source": "tools/frida-agent/src/systemui_left_sidebar_remove_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_left_sidebar_remove_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_f410s_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_inneravm_speed_unlock_eq100_hook",
+      "source": "tools/frida-agent/src/sgmw_inneravm_speed_unlock_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_inneravm_speed_unlock_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_navi_redirect_eq100_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_eq100_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "amapauto_immersive_eq100_hook",
+      "source": "tools/frida-agent/src/amapauto_immersive_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/amapauto_immersive_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_topbar_eq100_hook",
+      "source": "tools/frida-agent/src/systemui_topbar_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_topbar_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_server_fullscreen_gesture_eq100_hook",
+      "source": "tools/frida-agent/src/system_server_fullscreen_gesture_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_server_fullscreen_gesture_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_left_sidebar_remove_eq100_hook",
+      "source": "tools/frida-agent/src/systemui_left_sidebar_remove_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_left_sidebar_remove_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_eq100_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_a9_eq100_hook",
+      "source": "tools/frida-agent/src/activityview_permission_a9_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_a9_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "floating_activityview_permission_eq100_hook",
+      "source": "tools/frida-agent/src/floating_activityview_permission_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/floating_activityview_permission_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_alert_activityview_eq100_hook",
+      "source": "tools/frida-agent/src/system_alert_activityview_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_alert_activityview_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_eq100_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_a9_eq100l_hook",
+      "source": "tools/frida-agent/src/activityview_permission_a9_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_a9_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "home_button_huaqin_hook",
+      "source": "tools/frida-agent/src/home_button_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/home_button_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "home_button_f510s_hook",
+      "source": "tools/frida-agent/src/home_button_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/home_button_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "hvac_popup_huaqin_hook",
+      "source": "tools/frida-agent/src/hvac_popup_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/hvac_popup_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "hvac_popup_f510s_hook",
+      "source": "tools/frida-agent/src/hvac_popup_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/hvac_popup_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "hvac_popup_f410s_hook",
+      "source": "tools/frida-agent/src/hvac_popup_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/hvac_popup_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "hvac_popup_bingo_hook",
+      "source": "tools/frida-agent/src/hvac_popup_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/hvac_popup_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "hvac_popup_e260s_hook",
+      "source": "tools/frida-agent/src/hvac_popup_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/hvac_popup_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "log_access_huaqin_hook",
+      "source": "tools/frida-agent/src/log_access_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/log_access_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_f510s_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_huaqin_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_f510c_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_eq100_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_eq100l_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_huaqin_hook",
+      "source": "tools/frida-agent/src/lyra_tips_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_f510s_hook",
+      "source": "tools/frida-agent/src/lyra_tips_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_f510c_hook",
+      "source": "tools/frida-agent/src/lyra_tips_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_eq100_hook",
+      "source": "tools/frida-agent/src/lyra_tips_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_eq100l_hook",
+      "source": "tools/frida-agent/src/lyra_tips_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_legacy_f410s_hook",
+      "source": "tools/frida-agent/src/lyra_tips_legacy_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_legacy_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_legacy_bingo_hook",
+      "source": "tools/frida-agent/src/lyra_tips_legacy_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_legacy_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_legacy_e260s_hook",
+      "source": "tools/frida-agent/src/lyra_tips_legacy_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_legacy_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "packageinstaller_touch_unblock_f510s_hook",
+      "source": "tools/frida-agent/src/packageinstaller_touch_unblock_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/packageinstaller_touch_unblock_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "packageinstaller_touch_unblock_bingo_hook",
+      "source": "tools/frida-agent/src/packageinstaller_touch_unblock_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/packageinstaller_touch_unblock_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "original_launcher_f510s_hook",
+      "source": "tools/frida-agent/src/original_launcher_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/original_launcher_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_huaqin_hook",
+      "source": "tools/frida-agent/src/poweroff_block_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_f510s_hook",
+      "source": "tools/frida-agent/src/poweroff_block_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_bingo_hook",
+      "source": "tools/frida-agent/src/poweroff_block_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_e260s_hook",
+      "source": "tools/frida-agent/src/poweroff_block_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_eq100_hook",
+      "source": "tools/frida-agent/src/poweroff_block_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_eq100l_hook",
+      "source": "tools/frida-agent/src/poweroff_block_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_launcher_avm_speed_unlock_f510s_hook",
+      "source": "tools/frida-agent/src/sgmw_launcher_avm_speed_unlock_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_launcher_avm_speed_unlock_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_f510s_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_bingo_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_e260s_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_huaqin_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_idle_load_opt_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_idle_load_opt_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_idle_load_opt_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_idle_load_opt_f410s_hook",
+      "source": "tools/frida-agent/src/systemui_idle_load_opt_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_idle_load_opt_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_idle_load_opt_e260s_hook",
+      "source": "tools/frida-agent/src/systemui_idle_load_opt_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_idle_load_opt_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_home_button_eq100_hook",
+      "source": "tools/frida-agent/src/systemui_home_button_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_home_button_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_home_button_eq100l_hook",
+      "source": "tools/frida-agent/src/systemui_home_button_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_home_button_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_left_sidebar_remove_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_left_sidebar_remove_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_left_sidebar_remove_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_left_sidebar_remove_bingo_hook",
+      "source": "tools/frida-agent/src/systemui_left_sidebar_remove_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_left_sidebar_remove_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_bingo_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_third_party_music_f510s_hook",
+      "source": "tools/frida-agent/src/systemui_third_party_music_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_third_party_music_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_third_party_music_bingo_hook",
+      "source": "tools/frida-agent/src/systemui_third_party_music_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_third_party_music_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_huaqin_hook",
+      "source": "tools/frida-agent/src/usb_grant_huaqin_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_f510s_hook",
+      "source": "tools/frida-agent/src/usb_grant_f510s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_f410s_hook",
+      "source": "tools/frida-agent/src/usb_grant_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_bingo_hook",
+      "source": "tools/frida-agent/src/usb_grant_bingo_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_bingo_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_e260s_hook",
+      "source": "tools/frida-agent/src/usb_grant_e260s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_e260s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_f510c_hook",
+      "source": "tools/frida-agent/src/usb_grant_f510c_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_f510c_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_eq100_hook",
+      "source": "tools/frida-agent/src/usb_grant_eq100_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_eq100_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_eq100l_hook",
+      "source": "tools/frida-agent/src/usb_grant_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "wifi_auto_recovery_huaqin_hook",
+      "source": "tools/frida-agent/src/wifi_auto_recovery_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/wifi_auto_recovery_huaqin_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "wifi_auto_recovery_f510s_hook",
+      "source": "tools/frida-agent/src/wifi_auto_recovery_a9_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/wifi_auto_recovery_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_wifi_scan_suppress_f510s_hook",
+      "source": "tools/frida-agent/src/sgmw_wifi_scan_suppress.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_wifi_scan_suppress_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "wifi_scan_block_amap_system_f510s_hook",
+      "source": "tools/frida-agent/src/wifi_scan_block_amap_system.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/wifi_scan_block_amap_system_f510s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_inneravm_speed_unlock_eq100l_hook",
+      "source": "tools/frida-agent/src/sgmw_inneravm_speed_unlock_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_inneravm_speed_unlock_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "voice_navi_redirect_eq100l_hook",
+      "source": "tools/frida-agent/src/voice_navi_redirect_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/voice_navi_redirect_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "sgmw_navi_fullscreen_eq100l_hook",
+      "source": "tools/frida-agent/src/sgmw_navi_fullscreen_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/sgmw_navi_fullscreen_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "amapauto_immersive_eq100l_hook",
+      "source": "tools/frida-agent/src/amapauto_immersive_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/amapauto_immersive_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_topbar_eq100l_hook",
+      "source": "tools/frida-agent/src/systemui_topbar_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_topbar_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_server_fullscreen_gesture_eq100l_hook",
+      "source": "tools/frida-agent/src/system_server_fullscreen_gesture_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_server_fullscreen_gesture_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_left_sidebar_remove_eq100l_hook",
+      "source": "tools/frida-agent/src/systemui_left_sidebar_remove_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_left_sidebar_remove_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_navbar_white_eq100l_hook",
+      "source": "tools/frida-agent/src/systemui_navbar_white_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_navbar_white_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "floating_activityview_permission_eq100l_hook",
+      "source": "tools/frida-agent/src/floating_activityview_permission_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/floating_activityview_permission_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "system_alert_activityview_eq100l_hook",
+      "source": "tools/frida-agent/src/system_alert_activityview_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/system_alert_activityview_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_sidebar_eq100l_hook",
+      "source": "tools/frida-agent/src/systemui_sidebar_eq100l_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_sidebar_eq100l_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "activityview_permission_f520m_hook",
+      "source": "tools/frida-agent/src/activityview_permission_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/activityview_permission_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "home_button_f520m_hook",
+      "source": "tools/frida-agent/src/home_button_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/home_button_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "log_access_f520m_hook",
+      "source": "tools/frida-agent/src/log_access_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/log_access_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "usb_grant_f520m_hook",
+      "source": "tools/frida-agent/src/usb_grant_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/usb_grant_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_tips_f520m_hook",
+      "source": "tools/frida-agent/src/lyra_tips_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_tips_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "lyra_suppress_f520m_hook",
+      "source": "tools/frida-agent/src/lyra_suppress_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/lyra_suppress_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "systemui_traffic_signal_f520m_hook",
+      "source": "tools/frida-agent/src/systemui_traffic_signal_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/systemui_traffic_signal_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "hvac_popup_f520m_hook",
+      "source": "tools/frida-agent/src/hvac_popup_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/hvac_popup_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "poweroff_block_f520m_hook",
+      "source": "tools/frida-agent/src/poweroff_block_f520m_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/poweroff_block_f520m_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    }
+  ]
+}

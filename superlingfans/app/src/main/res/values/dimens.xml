@@ -1,0 +1,5 @@
+<resources>
+    <!-- 原车底部系统栏在部分华勤车机上不会回传给应用的 WindowInsets。
+         左侧避让不再使用固定资源，改由 DisplayInsetStore 按车型自动给值或用户覆盖。 -->
+    <dimen name="super_lingfans_oem_bottom_inset_fallback">88dp</dimen>
+</resources>

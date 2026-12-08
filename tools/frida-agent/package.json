@@ -1,0 +1,16 @@
+{
+  "name": "lingfans-frida-agent",
+  "version": "1.0.0",
+  "description": "SuperLingFans open-source Frida hook scripts and local bundle builder",
+  "license": "GPL-3.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bundle:superlingfans": "node ./scripts/build-hooks.mjs bundle"
+  },
+  "devDependencies": {
+    "frida-compile": "^19.0.5",
+    "frida-java-bridge": "^7.0.13",
+    "typescript": "^5.8.3"
+  }
+}
