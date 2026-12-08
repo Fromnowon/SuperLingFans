@@ -77,6 +77,17 @@ final class HookSteeringVoiceVariants {
         if (isModel(profile, "F410S") && profile.sdkInt == 28) {
             return new Variant(VOICE_NAVI_REDIRECT_F410S);
         }
+        // BINGO_SERIES 还包含其他缤果车型；只对 E260MCE（缤果 Plus）开放，
+        // 避免在未验证的车型上改走第三方导航。
+        if (isModel(profile, "BINGO_SERIES")
+                && profile.sdkInt == 28
+                && "E260MCE".equals(profile.project)) {
+            return new Variant(VOICE_NAVI_REDIRECT_BINGO,
+                    "app_select_dialog", "amap_package",
+                    "选择用于导航的高德应用（官方或魔改版）",
+                    "off", "off", Collections.emptyList(),
+                    PSMAP_SUPPRESS_BINGO);
+        }
         return usesHuaqinHookFamily(profile) && profile.sdkInt == 33
                 ? new Variant(VOICE_NAVI_REDIRECT_HUAQIN) : null;
     }

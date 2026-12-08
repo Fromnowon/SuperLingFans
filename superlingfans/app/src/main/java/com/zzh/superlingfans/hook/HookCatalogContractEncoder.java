@@ -58,15 +58,17 @@ final class HookCatalogContractEncoder {
     @NonNull
     private static VehicleProfileResolver.Profile releaseProfile(String model, String display,
                                                                   String versionCode, int sdk) {
-        return VehicleProfileResolver.Profile.releaseContract(model, display, versionCode, sdk);
+        return releaseProfile(model, "", display, versionCode, sdk);
     }
 
     @NonNull
     private static VehicleProfileResolver.Profile releaseProfile(String model, String modelCode,
                                                                   String display,
                                                                   String versionCode, int sdk) {
+        // 契约编码只描述“这个变体存在”；真正的 E260MCE 门控在运行时 Profile 上。
+        String project = "BINGO_SERIES".equals(model) ? "E260MCE" : "";
         return VehicleProfileResolver.Profile.releaseContract(
-                model, modelCode, display, versionCode, sdk);
+                model, modelCode, project, display, versionCode, sdk);
     }
 
     @NonNull

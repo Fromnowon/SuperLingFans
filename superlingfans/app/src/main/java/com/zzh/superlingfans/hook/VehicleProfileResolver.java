@@ -21,6 +21,7 @@ public final class VehicleProfileResolver {
     public static final class Profile {
         public final String model;
         public final String modelCode;
+        public final String project;
         public final String modelLabel;
         public final String source;
         public final String serial;
@@ -31,6 +32,7 @@ public final class VehicleProfileResolver {
 
         private Profile(@NonNull String model,
                          @NonNull String modelCode,
+                         @NonNull String project,
                          @NonNull String source,
                          @NonNull String serial,
                          @NonNull String display,
@@ -38,6 +40,7 @@ public final class VehicleProfileResolver {
                          int sdkInt) {
             this.model = model;
             this.modelCode = modelCode;
+            this.project = project;
             this.modelLabel = labelFor(model);
             this.source = source;
             this.serial = serial;
@@ -50,14 +53,21 @@ public final class VehicleProfileResolver {
         @NonNull
         static Profile releaseContract(@NonNull String model, @NonNull String display,
                                        @NonNull String systemVersionCode, int sdkInt) {
-            return releaseContract(model, "", display, systemVersionCode, sdkInt);
+            return releaseContract(model, "", "", display, systemVersionCode, sdkInt);
         }
 
         @NonNull
         static Profile releaseContract(@NonNull String model, @NonNull String modelCode,
                                        @NonNull String display,
                                        @NonNull String systemVersionCode, int sdkInt) {
-            return new Profile(model, modelCode, "release", "", display,
+            return releaseContract(model, modelCode, "", display, systemVersionCode, sdkInt);
+        }
+
+        @NonNull
+        static Profile releaseContract(@NonNull String model, @NonNull String modelCode,
+                                       @NonNull String project, @NonNull String display,
+                                       @NonNull String systemVersionCode, int sdkInt) {
+            return new Profile(model, modelCode, project, "release", "", display,
                     systemVersionCode, sdkInt);
         }
 
@@ -169,7 +179,8 @@ public final class VehicleProfileResolver {
         if (modelCode.isEmpty() && !"sdk:android13_huaqin".equals(source)) {
             modelCode = normalizeModelCode(read("settings get global tice_car_model"));
         }
-        cached = new Profile(model, modelCode, source, serial, display, systemVersionCode, sdk);
+        String project = read("getprop ro.vendor.jenkins_target_device").trim().toUpperCase(Locale.ROOT);
+        cached = new Profile(model, modelCode, project, source, serial, display, systemVersionCode, sdk);
         return cached;
     }
 
@@ -272,7 +283,7 @@ public final class VehicleProfileResolver {
 
     @NonNull
     private static Profile unknownProfile() {
-        return new Profile(HookCatalog.UNKNOWN_MODEL, "", "unknown", "", "", "",
+        return new Profile(HookCatalog.UNKNOWN_MODEL, "", "", "unknown", "", "", "",
                 Build.VERSION.SDK_INT);
     }
 

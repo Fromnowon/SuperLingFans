@@ -406,6 +406,27 @@ final class HookSteeringVoicePlans {
             .waiting("等待小菱语音")
             .build();
 
+    static final HookPlan VOICE_NAVI_REDIRECT_BINGO = plan(
+            "voice_navi_redirect_bingo_hook", "com.sgmw.voice_engine")
+            .props("debug.lf.voice_navi_bingo_state", "debug.lf.voice_navi_bingo_pid",
+                    "debug.lf.voice_navi_bingo_version")
+            .mode("debug.lf.voice_navi_bingo_mode", "bingo")
+            .hotDisable("debug.lf.voice_navi_bingo_enabled", "1", "0")
+            .waiting("等待小菱语音")
+            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__ mode=bingo")
+            .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
+            .build();
+    static final HookPlan PSMAP_SUPPRESS_BINGO = plan(
+            "psmap_suppress_bingo_hook", "com.desaysv.psmap")
+            .props("debug.lf.psmap_suppress_state", "debug.lf.psmap_suppress_pid",
+                    "debug.lf.psmap_suppress_version")
+            .mode("debug.lf.psmap_suppress_mode", "bingo")
+            .hotDisable("debug.lf.psmap_suppress_enabled", "1", "0")
+            .waiting("等待原车地图")
+            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__ mode=bingo")
+            .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
+            .build();
+
     /**
      * Android 9 通用方向盘按键：脚本实现与挂点完全一致，只有车型 profile 不同。
      * 运行时写 profile 属性，回读时用它核对注入的确实是当前车型的脚本。
