@@ -81,7 +81,7 @@ final class HookSteeringVoiceVariants {
         // 避免在未验证的车型上改走第三方导航。
         if (isModel(profile, "BINGO_SERIES")
                 && profile.sdkInt == 28
-                && "E260MCE".equals(profile.project)) {
+                && profile.project.startsWith("E260MCE")) {
             return new Variant(VOICE_NAVI_REDIRECT_BINGO,
                     "app_select_dialog", "amap_package",
                     "选择用于导航的高德应用（官方或魔改版）",

@@ -17,17 +17,23 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.Function;
 
 /** 小菱高德导航的可选高德包名（官方/魔改版），通过系统属性传给 Frida 脚本。 */
 public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
+    static final String ENABLED_PROP = "debug.lf.voice_navi_bingo_enabled";
     static final String PACKAGE_PROP = "debug.lf.voice_navi_bingo_amap_package";
     static final String AMAP_ACTION = "AUTONAVI_STANDARD_BROADCAST_RECV";
     private static final String PACKAGE_PATTERN = "[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+";
 
-    private final PackageManager packageManager;
+    @Nullable private final PackageManager packageManager;
 
     public AmapPackageFeatureBehavior(@NonNull Context context) {
-        packageManager = context.getApplicationContext().getPackageManager();
+        this(context.getApplicationContext().getPackageManager());
+    }
+
+    AmapPackageFeatureBehavior(@Nullable PackageManager packageManager) {
+        this.packageManager = packageManager;
     }
 
     @Override public boolean accepts(@Nullable String value) {
@@ -58,7 +64,21 @@ public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
 
     @NonNull @Override public HookFeatureReadback readActual(
             @NonNull HookRuntimeTransport transport) {
-        String value = firstLine(transport.shell("getprop " + PACKAGE_PROP));
+        return readActual(transport::shell);
+    }
+
+    @NonNull HookFeatureReadback readActual(@NonNull Function<String, String> shell) {
+        String enabled = firstLine(shell.apply("getprop " + ENABLED_PROP));
+        if (enabled.startsWith("ADB_")) {
+            return HookFeatureReadback.unknown("无法读取高德导航开关状态");
+        }
+        if (!"1".equals(enabled)) {
+            return new HookFeatureReadback("off", "关闭", true, Collections.emptyMap());
+        }
+        String value = firstLine(shell.apply("getprop " + PACKAGE_PROP));
+        if (value.startsWith("ADB_")) {
+            return HookFeatureReadback.unknown("无法读取已选高德应用");
+        }
         if (value.isEmpty() || "off".equals(value)) {
             return new HookFeatureReadback("off", "关闭", true, Collections.emptyMap());
         }
@@ -106,7 +126,10 @@ public final class AmapPackageFeatureBehavior implements HookFeatureBehavior {
     }
 
     private boolean isSelectablePackage(@Nullable String packageName) {
-        if (TextUtils.isEmpty(packageName) || !packageName.matches(PACKAGE_PATTERN)) return false;
+        if (packageManager == null || packageName == null || packageName.isEmpty()
+                || !packageName.matches(PACKAGE_PATTERN)) {
+            return false;
+        }
         try {
             packageManager.getApplicationInfo(packageName, 0);
             return packageManager.getLaunchIntentForPackage(packageName) != null;

@@ -80,6 +80,7 @@ public final class VehicleProfileResolver {
         public String toJson() {
             return "{\"model\":\"" + json(model)
                     + "\",\"modelCode\":\"" + json(modelCode)
+                    + "\",\"project\":\"" + json(project)
                     + "\",\"modelLabel\":\"" + json(modelLabel)
                     + "\",\"source\":\"" + json(source)
                     + "\",\"serial\":\"" + json(serial)
@@ -125,9 +126,11 @@ public final class VehicleProfileResolver {
             return remember(settingsModel, "settings:tice_car_model", sdk);
         }
 
-        String jenkinsModel = normalize(read("getprop ro.vendor.jenkins_target_device"));
+        String jenkinsDevice = read("getprop ro.vendor.jenkins_target_device");
+        String jenkinsModel = normalize(jenkinsDevice);
         if (HookCatalog.isKnownModel(jenkinsModel)) {
-            return remember(jenkinsModel, "property:ro.vendor.jenkins_target_device", sdk);
+            return remember(jenkinsModel, "property:ro.vendor.jenkins_target_device", sdk,
+                    jenkinsDevice);
         }
 
         String serial = firstNonEmpty(
@@ -162,6 +165,11 @@ public final class VehicleProfileResolver {
     }
 
     private Profile remember(@NonNull String model, @NonNull String source, int sdk) {
+        return remember(model, source, sdk, "");
+    }
+
+    private Profile remember(@NonNull String model, @NonNull String source, int sdk,
+                             @NonNull String knownJenkinsDevice) {
         String serial = firstNonEmpty(
                 read("getprop ro.boot.serialno"),
                 read("getprop ro.serialno"));
@@ -179,7 +187,10 @@ public final class VehicleProfileResolver {
         if (modelCode.isEmpty() && !"sdk:android13_huaqin".equals(source)) {
             modelCode = normalizeModelCode(read("settings get global tice_car_model"));
         }
-        String project = read("getprop ro.vendor.jenkins_target_device").trim().toUpperCase(Locale.ROOT);
+        String rawProject = !knownJenkinsDevice.isEmpty()
+                ? knownJenkinsDevice
+                : ("BINGO_SERIES".equals(model) ? read("getprop ro.vendor.jenkins_target_device") : "");
+        String project = rawProject.trim().toUpperCase(Locale.ROOT);
         cached = new Profile(model, modelCode, project, source, serial, display, systemVersionCode, sdk);
         return cached;
     }

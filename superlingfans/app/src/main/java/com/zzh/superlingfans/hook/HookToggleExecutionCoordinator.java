@@ -309,6 +309,15 @@ final class HookToggleExecutionCoordinator {
         boolean auxiliaryPending = false;
         String auxiliaryMessage = "";
         for (HookCatalog.HookPlan auxiliary : variant.auxiliaryPlans) {
+            if (auxiliary.hasHotDisable()
+                    && !propertyStore.write(auxiliary.enabledProp, auxiliary.enabledValue)) {
+                if (auxiliary.optional) {
+                    auxiliaryPending = true;
+                    auxiliaryMessage = "启用设置写入失败";
+                    continue;
+                }
+                return result(feature, false, "FAILED", "启用设置写入失败，请稍后重试", true);
+            }
             if (!injectionCoordinator.prepareApplicationHost(feature, auxiliary)) {
                 if (auxiliary.optional) {
                     auxiliaryPending = true;
@@ -424,6 +433,11 @@ final class HookToggleExecutionCoordinator {
         for (HookCatalog.HookPlan auxiliary : variant.auxiliaryPlans) {
             if (!planIds.contains(auxiliary.planId)) continue;
             matched = true;
+            if (auxiliary.hasHotDisable()
+                    && !propertyStore.write(auxiliary.enabledProp, auxiliary.enabledValue)) {
+                if (auxiliary.optional) continue;
+                return result(feature, false, "FAILED", "启用设置写入失败，请稍后重试", true);
+            }
             if (!injectionCoordinator.prepareApplicationHost(feature, auxiliary)) {
                 return result(feature, false, "WAITING_TARGET",
                         auxiliary.waitingMessage, true);

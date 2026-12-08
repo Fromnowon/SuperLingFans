@@ -460,6 +460,11 @@ final class HookConfiguredFeatureCoordinator {
             @NonNull HookCatalog.Feature feature,
             @NonNull HookCatalog.Variant variant) {
         for (HookCatalog.HookPlan auxiliary : variant.auxiliaryPlans) {
+            if (auxiliary.hasHotDisable()
+                    && !propertyStore.write(auxiliary.enabledProp, auxiliary.enabledValue)) {
+                if (auxiliary.optional) continue;
+                return result(feature, false, "FAILED", "启用设置写入失败，请稍后重试", true);
+            }
             if (!injectionCoordinator.prepareApplicationHost(feature, auxiliary)) {
                 if (auxiliary.optional) continue;
                 return result(feature, false, "WAITING_TARGET", "正在准备悬浮应用", true);

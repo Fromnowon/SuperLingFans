@@ -412,8 +412,10 @@ final class HookSteeringVoicePlans {
                     "debug.lf.voice_navi_bingo_version")
             .mode("debug.lf.voice_navi_bingo_mode", "bingo")
             .hotDisable("debug.lf.voice_navi_bingo_enabled", "1", "0")
+            .diagnosticTag("LF_VOICE_NAVI_BINGO")
             .waiting("等待小菱语音")
-            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__ mode=bingo")
+            .requiresOutput("java_available android=",
+                    "hooks_installed version=__LINGFANS_RUNTIME_VERSION__ mode=bingo")
             .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
             .build();
     static final HookPlan PSMAP_SUPPRESS_BINGO = plan(
@@ -422,8 +424,11 @@ final class HookSteeringVoicePlans {
                     "debug.lf.psmap_suppress_version")
             .mode("debug.lf.psmap_suppress_mode", "bingo")
             .hotDisable("debug.lf.psmap_suppress_enabled", "1", "0")
+            .diagnosticTag("LF_PSMAP_SUPPRESS_BINGO")
+            .optional()
             .waiting("等待原车地图")
-            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__ mode=bingo")
+            .requiresOutput("java_available android=",
+                    "hooks_installed version=__LINGFANS_RUNTIME_VERSION__ mode=bingo")
             .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
             .build();
 

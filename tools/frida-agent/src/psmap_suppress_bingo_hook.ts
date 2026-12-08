@@ -1,13 +1,16 @@
 import Java from "frida-java-bridge";
 
 const TAG = "LF_PSMAP_SUPPRESS_BINGO";
-const VOICE_FLAG = "debug.lf.voice_navi_bingo_suppress_psmap";
-const VERSION = "__LINGFANS_RUNTIME_VERSION__";
+const HOOK_VERSION = "__LINGFANS_RUNTIME_VERSION__";
+const INSTALL_MARK = "__lf_psmap_suppress_bingo_installed__";
 const PROP_ENABLED = "debug.lf.psmap_suppress_enabled";
 const PROP_STATE = "debug.lf.psmap_suppress_state";
 const PROP_PID = "debug.lf.psmap_suppress_pid";
 const PROP_VERSION = "debug.lf.psmap_suppress_version";
 const PROP_MODE = "debug.lf.psmap_suppress_mode";
+const VOICE_ENABLED_PROP = "debug.lf.voice_navi_bingo_enabled";
+const VOICE_SUPPRESS_UNTIL_PROP = "debug.lf.voice_navi_bingo_suppress_until";
+const MAX_SUPPRESS_WINDOW_MS = 30000;
 
 function log(message: string): void {
   console.log(TAG + " " + message);
@@ -27,16 +30,23 @@ function prop(name: string, fallback: string): string {
 }
 
 function enabled(): boolean {
-  return prop(PROP_ENABLED, "1") !== "0" && prop(VOICE_FLAG, "0") === "1";
+  if (prop(PROP_ENABLED, "1") === "0") return false;
+  if (prop(VOICE_ENABLED_PROP, "1") === "0") return false;
+  const untilMs = Number(prop(VOICE_SUPPRESS_UNTIL_PROP, "0"));
+  if (!Number.isFinite(untilMs) || untilMs <= 0) return false;
+  const remaining = untilMs - Date.now();
+  return remaining > 0 && remaining <= MAX_SUPPRESS_WINDOW_MS;
 }
 
 function mark(): void {
   try {
     const SystemProperties: any = Java.use("android.os.SystemProperties");
-    SystemProperties.set(PROP_ENABLED, "1");
+    if (prop(PROP_ENABLED, "") === "") {
+      SystemProperties.set(PROP_ENABLED, "1");
+    }
     SystemProperties.set(PROP_STATE, "installed");
     SystemProperties.set(PROP_PID, String(Process.id));
-    SystemProperties.set(PROP_VERSION, VERSION);
+    SystemProperties.set(PROP_VERSION, HOOK_VERSION);
     SystemProperties.set(PROP_MODE, "bingo");
   } catch (e) {
     log("mark_failed: " + e);
@@ -44,8 +54,13 @@ function mark(): void {
 }
 
 Java.perform(() => {
-  log("begin pid=" + Process.id + " version=" + VERSION);
-  mark();
+  log("java_available android=" + Java.androidVersion
+    + " pid=" + Process.id + " version=" + HOOK_VERSION);
+  if ((globalThis as any)[INSTALL_MARK] === true) {
+    mark();
+    log("hooks_installed version=" + HOOK_VERSION + " mode=bingo reused=true");
+    return;
+  }
   try {
     const Splash: any = Java.use("com.desaysv.psmap.ui.activity.SplashActivity");
     const onResume = Splash.onResume.overload();
@@ -76,7 +91,10 @@ Java.perform(() => {
     };
     log("hooked SplashActivity onCreate/onResume");
   } catch (e) {
-    log("hook_failed: " + e);
+    log("fatal error=hook_failed: " + e);
+    throw e;
   }
-  log("hooks_installed version=" + VERSION + " mode=bingo");
+  (globalThis as any)[INSTALL_MARK] = true;
+  mark();
+  log("hooks_installed version=" + HOOK_VERSION + " mode=bingo");
 });

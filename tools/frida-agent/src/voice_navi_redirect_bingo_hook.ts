@@ -14,7 +14,8 @@ import Java from "frida-java-bridge";
  */
 
 const TAG = "LF_VOICE_NAVI_BINGO";
-const VERSION = "__LINGFANS_RUNTIME_VERSION__";
+const HOOK_VERSION = "__LINGFANS_RUNTIME_VERSION__";
+const INSTALL_MARK = "__lf_voice_navi_redirect_bingo_installed__";
 const PROP_PREFIX = "debug.lf.voice_navi_bingo_";
 const PROP_ENABLED = PROP_PREFIX + "enabled";
 const PROP_STATE = PROP_PREFIX + "state";
@@ -24,7 +25,9 @@ const PROP_MODE = PROP_PREFIX + "mode";
 const PROP_COUNT = PROP_PREFIX + "redirect_count";
 const PROP_LAST = PROP_PREFIX + "last_dest";
 const PROP_ERROR = PROP_PREFIX + "last_error";
-const PROP_SUPPRESS_PSMAP = PROP_PREFIX + "suppress_psmap";
+const PROP_SUPPRESS_UNTIL = PROP_PREFIX + "suppress_until";
+const SUPPRESS_WINDOW_MS = 12000;
+const PROP_MAX_UTF8_BYTES = 90;
 
 // 默认官方高德车机版；可在插件里选择其他已安装的魔改包名。
 const AMAP_PACKAGE = "com.autonavi.amapauto";
@@ -51,7 +54,7 @@ const QUERY_TYPES = new Set<string>([
 
 type Dest = { name: string; lat: number; lon: number };
 
-let serviceInstance: any = null;
+let gsonInstance: any = null;
 let lastRedirectAt = 0;
 let lastDestKey = "";
 let redirectCount = 0;
@@ -74,11 +77,40 @@ function prop(name: string, fallback: string): string {
   }
 }
 
+function truncateUtf8(value: string, maxBytes = PROP_MAX_UTF8_BYTES): string {
+  let bytes = 0;
+  let result = "";
+  for (let i = 0; i < value.length; i += 1) {
+    const code = value.charCodeAt(i);
+    let charBytes = 1;
+    let step = 1;
+    if (code >= 0xd800 && code <= 0xdbff && i + 1 < value.length) {
+      const next = value.charCodeAt(i + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        charBytes = 4;
+        step = 2;
+      } else {
+        charBytes = 3;
+      }
+    } else if (code > 0x7ff) {
+      charBytes = 3;
+    } else if (code > 0x7f) {
+      charBytes = 2;
+    }
+    if (bytes + charBytes > maxBytes) break;
+    bytes += charBytes;
+    result += step === 2 ? value.slice(i, i + 2) : value.charAt(i);
+    if (step === 2) i += 1;
+  }
+  return result;
+}
+
 function setProp(name: string, value: string): void {
+  const safeValue = truncateUtf8(String(value === null || value === undefined ? "" : value));
   try {
-    (Java.use("android.os.SystemProperties") as any).set(name, value);
+    (Java.use("android.os.SystemProperties") as any).set(name, safeValue);
   } catch (e) {
-    // ignore
+    log("property_write_failed key=" + name + " error=" + short(e));
   }
 }
 
@@ -88,8 +120,9 @@ function short(value: unknown, max = 120): string {
 }
 
 function fail(message: unknown): void {
-  setProp(PROP_ERROR, short(message));
-  log("error: " + short(message));
+  const text = short(message);
+  setProp(PROP_ERROR, text);
+  log("error: " + text);
 }
 
 function isEnabled(): boolean {
@@ -99,23 +132,20 @@ function isEnabled(): boolean {
 function mark(): void {
   setProp(PROP_STATE, "installed");
   setProp(PROP_PID, String(Process.id));
-  setProp(PROP_VERSION, VERSION);
+  setProp(PROP_VERSION, HOOK_VERSION);
   setProp(PROP_MODE, "bingo");
 }
 
-function resolveContext(): any {
-  if (serviceInstance !== null) return serviceInstance;
-  try {
-    Java.choose("com.sgmw.voice_engine.StartUpService", {
-      onMatch(instance: any): void {
-        if (serviceInstance === null) serviceInstance = instance;
-      },
-      onComplete(): void {},
+function scheduleJava(delayMs: number, task: () => void): void {
+  setTimeout(() => {
+    Java.perform(() => {
+      if (!isEnabled()) return;
+      task();
     });
-  } catch (e) {
-    log("choose_service_failed: " + e);
-  }
-  if (serviceInstance !== null) return serviceInstance;
+  }, delayMs);
+}
+
+function resolveContext(): any {
   try {
     const ActivityThread: any = Java.use("android.app.ActivityThread");
     const app = ActivityThread.currentApplication();
@@ -151,46 +181,71 @@ function resolveAmapPackage(): string {
   return PACKAGE_PATTERN.test(value) ? value : AMAP_PACKAGE;
 }
 
+function safeClose(closable: any): void {
+  if (closable === null || closable === undefined) return;
+  try {
+    closable.close();
+  } catch (e) {
+    // ignore close error
+  }
+}
+
 function isAmapRunning(context: any): boolean {
+  const targetPkg = resolveAmapPackage();
   try {
     const ActivityManager: any = Java.use("android.app.ActivityManager");
+    const RunningAppProcessInfo: any = Java.use("android.app.ActivityManager$RunningAppProcessInfo");
     const manager = Java.cast(context.getSystemService("activity"), ActivityManager);
     const processes = manager.getRunningAppProcesses();
     if (processes !== null) {
       for (let i = 0; i < processes.size(); i += 1) {
-        const name = String(processes.get(i).processName);
-        if (name === resolveAmapPackage()) return true;
+        const info = Java.cast(processes.get(i), RunningAppProcessInfo);
+        const name = String(info.processName.value);
+        if (name === targetPkg) return true;
       }
+      return false;
     }
   } catch (e) {
     log("amap_running_api_failed: " + e);
   }
+  let process: any = null;
+  let reader: any = null;
   try {
     const Runtime: any = Java.use("java.lang.Runtime");
-    const process = Runtime.getRuntime().exec(["sh", "-c", "pidof " + resolveAmapPackage()]);
+    process = Runtime.getRuntime().exec(["sh", "-c", "pidof " + targetPkg]);
     const BufferedReader: any = Java.use("java.io.BufferedReader");
     const InputStreamReader: any = Java.use("java.io.InputStreamReader");
-    const reader = BufferedReader.$new(InputStreamReader.$new(process.getInputStream()));
+    reader = BufferedReader.$new(InputStreamReader.$new(process.getInputStream()));
     const line = reader.readLine();
     return line !== null && String(line).trim().length > 0;
   } catch (e) {
     log("amap_running_pidof_failed: " + e);
     return false;
+  } finally {
+    safeClose(reader);
+    if (process !== null) {
+      try { safeClose(process.getInputStream()); } catch (e) { /* ignore */ }
+      try { safeClose(process.getErrorStream()); } catch (e) { /* ignore */ }
+      try { safeClose(process.getOutputStream()); } catch (e) { /* ignore */ }
+      try { process.destroy(); } catch (e) { /* ignore */ }
+    }
   }
 }
 
-function launchAmap(context: any): void {
+function launchAmap(context: any): boolean {
   try {
     const launch = context.getPackageManager().getLaunchIntentForPackage(resolveAmapPackage());
     if (launch === null) {
       fail("amap_launch_intent_missing");
-      return;
+      return false;
     }
     launch.addFlags(FLAG_ACTIVITY_NEW_TASK);
     context.startActivity(launch);
     log("amap_launch_requested");
+    return true;
   } catch (e) {
-    log("amap_launch_failed: " + e);
+    fail("amap_launch_failed: " + e);
+    return false;
   }
 }
 
@@ -212,28 +267,30 @@ function sendAmapNavigation(context: any, dest: Dest): void {
 }
 
 function validDest(name: string, lat: number, lon: number): boolean {
-  return name.length > 0 && Number.isFinite(lat) && lat >= -90 && lat <= 90
-    && Number.isFinite(lon) && lon >= -180 && lon <= 180;
+  if (name.length === 0) return false;
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90) return false;
+  if (!Number.isFinite(lon) || lon < -180 || lon > 180) return false;
+  return !(Math.abs(lat) < 1e-6 && Math.abs(lon) < 1e-6);
 }
 
-function forceStopPsmap(): void {
+function closeVoiceOverlayAndStopSr(): void {
   try {
-    const context = resolveContext();
-    const ActivityManager: any = Java.use("android.app.ActivityManager");
-    const manager = Java.cast(context.getSystemService("activity"), ActivityManager);
-    manager.forceStopPackage("com.desaysv.psmap");
-    log("psmap_force_stopped_api");
-    return;
+    const FrontDisplay: any = Java.use("com.sgmw.voice_engine.scenehandle.FrontDisplayManager");
+    FrontDisplay.getInstance().addActionEvent(true, true);
+    FrontDisplay.getInstance().sessionEndCleanUI();
+    log("front_display_closed");
   } catch (e) {
-    log("psmap_force_stop_api_failed: " + e);
+    log("front_display_close_failed: " + e);
   }
-  try {
-    const Runtime: any = Java.use("java.lang.Runtime");
-    Runtime.getRuntime().exec(["sh", "-c", "am force-stop --user 0 com.desaysv.psmap"]);
-    log("psmap_force_stopped_shell");
-  } catch (e) {
-    log("psmap_force_stop_shell_failed: " + e);
-  }
+  scheduleJava(1500, () => {
+    try {
+      const VoiceEngine: any = Java.use("com.sgmw.voice_engine.impl.VoiceEngineImpl");
+      VoiceEngine.getInstance().stopSrForVoiceSkill();
+      log("stop_sr_for_voice_skill");
+    } catch (e) {
+      log("stop_sr_failed: " + e);
+    }
+  });
 }
 
 function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean {
@@ -243,7 +300,6 @@ function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean 
       log("duplicate_redirect_skipped source=" + source);
       return true;
     }
-    lastDestKey = key;
     const context = resolveContext();
     const running = isAmapRunning(context);
     log("amap_running=" + running);
@@ -251,19 +307,22 @@ function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean 
       // 已在运行（包括画中画）时只发一次，绝不重复拉导航。
       sendAmapNavigation(context, dest);
     } else {
-      launchAmap(context);
+      if (!launchAmap(context)) {
+        return false;
+      }
       // 冷启动只补一次，3 秒足够进程就绪；多次补发会导致高德重复导航。
-      setTimeout(() => {
+      scheduleJava(3000, () => {
         try {
-          sendAmapNavigation(context, dest);
+          sendAmapNavigation(resolveContext(), dest);
         } catch (e) {
           fail("delayed_broadcast_failed: " + e);
         }
-      }, 3000);
+      });
     }
     // psmap 侧已注入隐藏脚本，这里不再 force-stop，避免把隐藏脚本一起杀掉。
+    lastDestKey = key;
     lastRedirectAt = Date.now();
-    suppressChoicePromptUntil = Date.now() + 8000;
+    suppressChoicePromptUntil = lastRedirectAt + 8000;
     redirectCount += 1;
     setProp(PROP_COUNT, String(redirectCount));
     setProp(PROP_LAST, source + "|" + dest.name + "|" + dest.lat + "|" + dest.lon);
@@ -271,23 +330,7 @@ function redirect(dest: Dest, source: string, speakOk: boolean = true): boolean 
     log("redirected source=" + source + " name=" + dest.name
       + " lat=" + dest.lat + " lon=" + dest.lon);
     if (speakOk) speakOkay();
-    try {
-      const FrontDisplay: any = Java.use("com.sgmw.voice_engine.scenehandle.FrontDisplayManager");
-      FrontDisplay.getInstance().addActionEvent(true, true);
-      FrontDisplay.getInstance().sessionEndCleanUI();
-      log("front_display_closed");
-    } catch (e) {
-      log("front_display_close_failed: " + e);
-    }
-    setTimeout(() => {
-      try {
-        const VoiceEngine: any = Java.use("com.sgmw.voice_engine.impl.VoiceEngineImpl");
-        VoiceEngine.getInstance().stopSrForVoiceSkill();
-        log("stop_sr_for_voice_skill");
-      } catch (e) {
-        log("stop_sr_failed: " + e);
-      }
-    }, 1500);
+    closeVoiceOverlayAndStopSr();
     return true;
   } catch (e) {
     fail("redirect_failed: " + e);
@@ -345,11 +388,14 @@ function parseDestPayload(data: string): Dest | null {
   }
 }
 
-
 function javaToJson(obj: any): string {
+  if (obj === null || obj === undefined) return "";
   try {
-    const Gson: any = Java.use("com.google.gson.Gson");
-    return String(new Gson().toJson(obj));
+    if (gsonInstance === null) {
+      const Gson: any = Java.use("com.google.gson.Gson");
+      gsonInstance = Gson.$new();
+    }
+    return String(gsonInstance.toJson.overload("java.lang.Object").call(gsonInstance, obj));
   } catch (e) {
     fail("gson_failed: " + e);
     return "";
@@ -363,8 +409,7 @@ function handlePoiPayload(json: string, source: string): boolean {
     const dest = parsePoiList(trimmed);
     if (dest !== null) {
       log("poi_list source=" + source + " name=" + dest.name);
-      redirect(dest, source);
-      return true;
+      return redirect(dest, source);
     }
     return false;
   }
@@ -374,8 +419,7 @@ function handlePoiPayload(json: string, source: string): boolean {
       const dest = parsePoiObject(JSONObject.$new(trimmed));
       if (dest !== null) {
         log("poi_select source=" + source + " name=" + dest.name);
-        redirect(dest, source);
-        return true;
+        return redirect(dest, source);
       }
     } catch (e) {
       fail("handle_poi_payload_failed: " + e);
@@ -391,55 +435,69 @@ const AMAP_GO_HOME_ACTION = "com.autonavi.amapauto.AUTO_WIDGET_GO_HOME";
 const AMAP_GO_COMPANY_ACTION = "com.autonavi.amapauto.AUTO_WIDGET_GO_COMPANY";
 const AMAP_WIDGET_RECEIVER = "com.autonavi.amapauto.widget.framework.AutoWidgetReceiver";
 
+function resolveWidgetReceiverClass(context: any, amapPackage: string, action: string): string {
+  try {
+    const Intent: any = Java.use("android.content.Intent");
+    const ResolveInfo: any = Java.use("android.content.pm.ResolveInfo");
+    const query = Intent.$new(action);
+    query.setPackage(amapPackage);
+    const list = context.getPackageManager().queryBroadcastReceivers(query, 0);
+    if (list !== null && list.size() > 0) {
+      const info = Java.cast(list.get(0), ResolveInfo);
+      const activityInfo = info.activityInfo.value;
+      if (activityInfo !== null) {
+        const className = String(activityInfo.name.value);
+        if (className.length > 0) return className;
+      }
+    }
+  } catch (e) {
+    log("amap_widget_query_failed: " + e);
+  }
+  return AMAP_WIDGET_RECEIVER;
+}
+
 function sendAmapHomeCompany(kind: string, source: string): boolean {
   try {
+    const key = "home_company|" + kind;
+    if (key === lastDestKey && Date.now() - lastRedirectAt < 10000) {
+      log("duplicate_home_company_skipped source=" + source + " kind=" + kind);
+      return true;
+    }
     const context = resolveContext();
     const amapPackage = resolveAmapPackage();
     const action = kind === "家" ? AMAP_GO_HOME_ACTION : AMAP_GO_COMPANY_ACTION;
-    const Intent: any = Java.use("android.content.Intent");
-    const ComponentName: any = Java.use("android.content.ComponentName");
-    const intent = Intent.$new(action);
-    intent.setPackage(amapPackage);
-    try {
-      intent.setComponent(ComponentName.$new(amapPackage, AMAP_WIDGET_RECEIVER));
-    } catch (e) {
-      log("amap_widget_component_failed: " + e);
-    }
+    const receiverClass = resolveWidgetReceiverClass(context, amapPackage, action);
     const running = isAmapRunning(context);
     log("amap_home_company_action source=" + source + " kind=" + kind
-      + " pkg=" + amapPackage + " running=" + running);
-    if (!running) launchAmap(context);
+      + " pkg=" + amapPackage + " receiver=" + receiverClass + " running=" + running);
+    if (!running && !launchAmap(context)) {
+      return false;
+    }
     const send = () => {
       try {
-        context.sendBroadcast(intent);
+        const ctx = resolveContext();
+        const Intent: any = Java.use("android.content.Intent");
+        const ComponentName: any = Java.use("android.content.ComponentName");
+        const intent = Intent.$new(action);
+        intent.setPackage(amapPackage);
+        intent.setComponent(ComponentName.$new(amapPackage, receiverClass));
+        ctx.sendBroadcast(intent);
         log("amap_home_company_sent kind=" + kind + " pkg=" + amapPackage);
       } catch (e) {
         fail("amap_home_company_send_failed: " + e);
       }
     };
     if (running) send();
-    else setTimeout(send, 1500);
+    else scheduleJava(2500, send);
+    lastDestKey = key;
+    lastRedirectAt = Date.now();
+    suppressChoicePromptUntil = lastRedirectAt + 8000;
     redirectCount += 1;
     setProp(PROP_COUNT, String(redirectCount));
     setProp(PROP_LAST, "home_company|" + kind);
     setProp(PROP_ERROR, "");
-    try {
-      const FrontDisplay: any = Java.use("com.sgmw.voice_engine.scenehandle.FrontDisplayManager");
-      FrontDisplay.getInstance().addActionEvent(true, true);
-      FrontDisplay.getInstance().sessionEndCleanUI();
-      log("front_display_closed");
-    } catch (e) {
-      log("front_display_close_failed: " + e);
-    }
-    setTimeout(() => {
-      try {
-        const VoiceEngine: any = Java.use("com.sgmw.voice_engine.impl.VoiceEngineImpl");
-        VoiceEngine.getInstance().stopSrForVoiceSkill();
-        log("stop_sr_for_voice_skill");
-      } catch (e) {
-        log("stop_sr_failed: " + e);
-      }
-    }, 1500);
+    speakOkay();
+    closeVoiceOverlayAndStopSr();
     return true;
   } catch (e) {
     fail("amap_home_company_failed: " + e);
@@ -447,14 +505,15 @@ function sendAmapHomeCompany(kind: string, source: string): boolean {
   }
 }
 
-function installHomeCompanyHook(): void {
+function installHomeCompanyHook(): boolean {
+  let installed = false;
   try {
     const Dispatcher: any = Java.use("com.sgmw.voice_engine.scenehandle.aispeech.AiSpeechDispatchNavi");
     const nlu = Dispatcher.nluJson.overload("boolean", "boolean", "boolean",
-        "java.lang.String", "java.lang.String");
+      "java.lang.String", "java.lang.String");
     nlu.implementation = function (z: boolean, z2: boolean, z3: boolean,
                                    data: string, extra: string): void {
-      if (isEnabled()) {
+      if (isEnabled() && data && (data.indexOf("家") >= 0 || data.indexOf("公司") >= 0)) {
         try {
           const JSONObject: any = Java.use("org.json.JSONObject");
           const root: any = JSONObject.$new(data);
@@ -470,8 +529,7 @@ function installHomeCompanyHook(): void {
               const param: any = dm.optJSONObject("param");
               if (param !== null) kind = String(param.optString("addr_type", "")).trim();
             }
-            if (kind === "家" || kind === "公司") {
-              sendAmapHomeCompany(kind, "nlu");
+            if ((kind === "家" || kind === "公司") && sendAmapHomeCompany(kind, "nlu")) {
               return;
             }
           }
@@ -482,6 +540,7 @@ function installHomeCompanyHook(): void {
       return nlu.call(this, z, z2, z3, data, extra);
     };
     log("hooked AiSpeechDispatchNavi.nluJson");
+    installed = true;
   } catch (e) {
     fail("home_company_hook_failed: " + e);
   }
@@ -499,9 +558,11 @@ function installHomeCompanyHook(): void {
       return work.call(this);
     };
     log("hooked VrNaviManager.naviToHome/naviToWork");
+    installed = true;
   } catch (e) {
     fail("home_company_vr_hook_failed: " + e);
   }
+  return installed;
 }
 
 function installSessionHooks(): void {
@@ -509,7 +570,7 @@ function installSessionHooks(): void {
     const VoiceEngine: any = Java.use("com.sgmw.voice_engine.impl.VoiceEngineImpl");
     const startSr = VoiceEngine.startSrForNavi.overload();
     startSr.implementation = function (): void {
-      if (Date.now() < suppressChoicePromptUntil) {
+      if (isEnabled() && Date.now() < suppressChoicePromptUntil) {
         log("suppress_startSrForNavi");
         return;
       }
@@ -523,7 +584,7 @@ function installSessionHooks(): void {
     const SceneDispatch: any = Java.use("com.sgmw.voice_engine.scenehandle.SceneDispatch");
     const updateListening = SceneDispatch.updateUiListeningStatus.overload();
     updateListening.implementation = function (): void {
-      if (Date.now() < suppressChoicePromptUntil) {
+      if (isEnabled() && Date.now() < suppressChoicePromptUntil) {
         log("suppress_updateUiListeningStatus");
         return;
       }
@@ -541,7 +602,8 @@ function installTtsHook(): void {
     const play = Tts.playTtsForVoice.overload("java.lang.String");
     play.implementation = function (textValue: any): number {
       const text = String(textValue === null || textValue === undefined ? "" : textValue);
-      if (Date.now() < suppressChoicePromptUntil
+      if (isEnabled()
+          && Date.now() < suppressChoicePromptUntil
           && (text.indexOf("第几个") >= 0
             || text.indexOf("第几") >= 0
             || (text.indexOf("条路线") >= 0 && text.indexOf("请选择") >= 0))) {
@@ -556,7 +618,8 @@ function installTtsHook(): void {
   }
 }
 
-function installFrontDisplayHook(): void {
+function installFrontDisplayHook(): boolean {
+  let installed = false;
   try {
     const FDM: any = Java.use("com.sgmw.voice_engine.scenehandle.FrontDisplayManager");
     const update = FDM.updateDataToUI.overload("int", "java.lang.Object");
@@ -569,6 +632,7 @@ function installFrontDisplayHook(): void {
       return update.call(this, type, obj);
     };
     log("hooked FrontDisplayManager.updateDataToUI(int,Object)");
+    installed = true;
     try {
       const updateStr = FDM.updateDataToUI.overload("int", "java.lang.String");
       updateStr.implementation = function (type: number, text: any): void {
@@ -585,9 +649,11 @@ function installFrontDisplayHook(): void {
   } catch (e) {
     fail("fdm_hook_failed: " + e);
   }
+  return installed;
 }
 
-function installDispatchHook(): void {
+function installDispatchHook(): boolean {
+  let installed = false;
   try {
     const Dispatch: any = Java.use("com.sgmw.voice_engine.msg.DispatchManager");
     const dispatch = Dispatch.dispatchMsgToHMI.overload("int", "java.lang.Object");
@@ -600,6 +666,7 @@ function installDispatchHook(): void {
       return dispatch.call(this, msgId, obj);
     };
     log("hooked DispatchManager.dispatchMsgToHMI(int,Object)");
+    installed = true;
     // 所有重载最终都汇聚到 8 参数版本，这里兜住真正的 HMI 投递。
     const full = Dispatch.dispatchMsgToHMI.overload(
       "boolean", "int", "boolean", "int", "long", "double",
@@ -623,9 +690,10 @@ function installDispatchHook(): void {
   } catch (e) {
     fail("dispatch_hook_failed: " + e);
   }
+  return installed;
 }
 
-function installVoiceUiHook(): void {
+function installVoiceUiHook(): boolean {
   try {
     const Manager: any = Java.use("com.sgmw.voice_engine.vradapter.VrNaviManager");
     const ui = Manager.voiceNaviUiConnect.overload("java.lang.String", "java.lang.String");
@@ -637,31 +705,36 @@ function installVoiceUiHook(): void {
         const dest = parsePoiList(content);
         if (dest !== null) {
           log("poi_list size_parsed=1 name=" + dest.name);
-          redirect(dest, "poi_list");
-          return; // 不调用原方法，阻止原车 POI 选择页
+          if (redirect(dest, "poi_list")) return; // 仅在重定向成功时阻止原车 POI 选择页
+        } else {
+          log("poi_list_no_valid_dest");
         }
-        log("poi_list_no_valid_dest");
         return ui.call(this, msgIdValue, contentValue);
       }
       if (msgId === "MSG_NAVI_POI_AMAP_SELECT") {
-        const JSONObject: any = Java.use("org.json.JSONObject");
-        const dest = parsePoiObject(JSONObject.$new(content));
-        if (dest !== null) {
-          log("poi_select name=" + dest.name);
-          redirect(dest, "poi_select");
-          return;
+        try {
+          const JSONObject: any = Java.use("org.json.JSONObject");
+          const dest = parsePoiObject(JSONObject.$new(content));
+          if (dest !== null) {
+            log("poi_select name=" + dest.name);
+            if (redirect(dest, "poi_select")) return;
+          }
+        } catch (e) {
+          log("poi_select_parse_failed: " + e);
         }
         return ui.call(this, msgIdValue, contentValue);
       }
       return ui.call(this, msgIdValue, contentValue);
     };
     log("hooked VrNaviManager.voiceNaviUiConnect");
+    return true;
   } catch (e) {
     fail("voice_ui_hook_failed: " + e);
+    return false;
   }
 }
 
-function installRouteHook(): void {
+function installRouteHook(): boolean {
   try {
     const Manager: any = Java.use("com.sgmw.voice_engine.vradapter.VrNaviManager");
     const route = Manager.startNaviRoute.overload(
@@ -673,16 +746,20 @@ function installRouteHook(): void {
       if (!validDest(name, dlat, dlon)) {
         return route.call(this, nameValue, slon, slat, dlon, dlat);
       }
-      redirect({ name: name, lat: dlat, lon: dlon }, "startNaviRoute");
-      // 不调用原方法：阻止原厂地图导航
+      if (redirect({ name: name, lat: dlat, lon: dlon }, "startNaviRoute")) {
+        return; // 重定向成功时阻止原厂地图导航
+      }
+      return route.call(this, nameValue, slon, slat, dlon, dlat);
     };
     log("hooked VrNaviManager.startNaviRoute");
+    return true;
   } catch (e) {
     fail("route_hook_failed: " + e);
+    return false;
   }
 }
 
-function installCallbackHook(): void {
+function installCallbackHook(): boolean {
   try {
     const Service: any = Java.use("com.sgmw.voice_engine.StartUpService");
     const callback = Service.callBackVRFunc.overload("java.lang.String", "java.lang.String");
@@ -693,22 +770,20 @@ function installCallbackHook(): void {
 
       if (QUERY_TYPES.has(type)) {
         // 原车 psmap 需要这条 query 才会真正去搜 POI 并回传列表；
-        // 不能拦，只记录。随后在 voiceNaviUiConnect 的 POI 列表阶段接管。
-        setProp(PROP_SUPPRESS_PSMAP, "1");
-        setTimeout(() => setProp(PROP_SUPPRESS_PSMAP, "0"), 12000);
+        // 用截止时间戳通知 psmap 侧抑制窗口，避免进程重启导致永久抑制或多 timer 竞态。
+        setProp(PROP_SUPPRESS_UNTIL, String(Date.now() + SUPPRESS_WINDOW_MS));
         log("query_passthrough type=" + type + " data=" + short(data, 160));
         return callback.call(this, typeValue, dataValue);
       }
 
       if (NAV_TYPES.has(type)) {
         if (Date.now() - lastRedirectAt < 3000) {
-          log("callback_after_route type=" + type);
-          return callback.call(this, typeValue, dataValue);
+          log("callback_after_route_blocked type=" + type);
+          return;
         }
         const dest = parseDestPayload(data);
-        if (dest !== null) {
-          redirect(dest, "callback");
-          return callback.call(this, typeValue, dataValue);
+        if (dest !== null && redirect(dest, "callback")) {
+          return;
         }
         return callback.call(this, typeValue, dataValue);
       }
@@ -721,15 +796,13 @@ function installCallbackHook(): void {
           const content = String(payload.optString("e_ui_msg_content", ""));
           if (msgId === "MSG_NAVI_POI_AMAP") {
             const dest = parsePoiList(content);
-            if (dest !== null) {
-              redirect(dest, "ui_list_callback");
+            if (dest !== null && redirect(dest, "ui_list_callback")) {
               return;
             }
           }
           if (msgId === "MSG_NAVI_POI_AMAP_SELECT") {
             const dest = parsePoiObject(JSONObject.$new(content));
-            if (dest !== null) {
-              redirect(dest, "ui_select_callback");
+            if (dest !== null && redirect(dest, "ui_select_callback")) {
               return;
             }
           }
@@ -741,22 +814,39 @@ function installCallbackHook(): void {
       return callback.call(this, typeValue, dataValue);
     };
     log("hooked StartUpService.callBackVRFunc");
+    return true;
   } catch (e) {
     fail("callback_hook_failed: " + e);
+    return false;
   }
 }
 
 Java.perform(() => {
-  log("begin version=" + VERSION + " android=" + Java.androidVersion + " pid=" + Process.id);
+  log("java_available android=" + Java.androidVersion
+    + " version=" + HOOK_VERSION + " pid=" + Process.id);
   if (prop(PROP_ENABLED, "") === "") setProp(PROP_ENABLED, "1");
+  if ((globalThis as any)[INSTALL_MARK] === true) {
+    mark();
+    log("hooks_installed version=" + HOOK_VERSION + " mode=bingo enabled=" + isEnabled()
+      + " reused=true");
+    return;
+  }
   installSessionHooks();
   installHomeCompanyHook();
   installTtsHook();
-  installFrontDisplayHook();
-  installDispatchHook();
-  installVoiceUiHook();
-  installRouteHook();
-  installCallbackHook();
+  let coreHooks = 0;
+  if (installFrontDisplayHook()) coreHooks += 1;
+  if (installDispatchHook()) coreHooks += 1;
+  if (installVoiceUiHook()) coreHooks += 1;
+  if (installRouteHook()) coreHooks += 1;
+  if (installCallbackHook()) coreHooks += 1;
+  if (coreHooks === 0) {
+    log("fatal error=no_core_hook_installed");
+    throw new Error("no_core_hook_installed");
+  }
+  (globalThis as any)[INSTALL_MARK] = true;
+  setProp(PROP_SUPPRESS_UNTIL, "0");
+  setProp(PROP_ERROR, "");
   mark();
-  log("hooks_installed version=" + VERSION + " mode=bingo enabled=" + isEnabled());
+  log("hooks_installed version=" + HOOK_VERSION + " mode=bingo enabled=" + isEnabled());
 });

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-bf4c4f63bad7b3e2",
+  "buildId": "local-010175ee7eb1e2c5",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -2892,6 +2892,59 @@
             "sha256": "427facb3de43397eab7ff2231b5e587ad5d93c703f9a9bdd9c4ebd8ae864042d",
             "planBindings": [
               "plan.steering_hook|runtime.steering_hook.eae076059565b6f"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "featureId": "voice_navi_redirect_hook",
+      "variantId": "bingo_series",
+      "highRisk": true,
+      "compatibility": {
+        "models": [
+          "BINGO_SERIES"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.voice_navi_bingo",
+          "runtimeContractId": "runtime.voice_navi_bingo.4264fed0c09a31ea",
+          "optional": false,
+          "scriptId": "voice_navi_redirect_bingo_hook",
+          "script": {
+            "scriptId": "voice_navi_redirect_bingo_hook",
+            "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
+            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@b3a80196522e4d01",
+            "bytes": 250621,
+            "sha256": "82960dc84909aaf3696dc230f278d36629df6fea3375e117accbaf76e2a57293",
+            "planBindings": [
+              "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
+            ]
+          }
+        },
+        {
+          "planId": "plan.psmap_suppress",
+          "runtimeContractId": "runtime.psmap_suppress.ee6f5baa0baddeff",
+          "optional": true,
+          "scriptId": "psmap_suppress_bingo_hook",
+          "script": {
+            "scriptId": "psmap_suppress_bingo_hook",
+            "assetPath": "frida/psmap_suppress_bingo_hook.js",
+            "runtimeVersion": "opensource-psmap_suppress_bingo_hook@eef38152fb3d5fb2",
+            "bytes": 237661,
+            "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
+            "planBindings": [
+              "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
             ]
           }
         }
@@ -6107,59 +6160,6 @@
           }
         }
       ]
-    },
-    {
-      "featureId": "voice_navi_redirect_hook",
-      "variantId": "bingo_series",
-      "highRisk": true,
-      "compatibility": {
-        "models": [
-          "BINGO_SERIES"
-        ],
-        "sdkInts": [
-          28
-        ],
-        "displayIds": [
-          "PREVIEW_ANY"
-        ],
-        "systemVersionCodes": [
-          "PREVIEW_ANY"
-        ]
-      },
-      "plans": [
-        {
-          "planId": "plan.voice_navi_bingo",
-          "runtimeContractId": "runtime.voice_navi_bingo.4264fed0c09a31ea",
-          "optional": false,
-          "scriptId": "voice_navi_redirect_bingo_hook",
-          "script": {
-            "scriptId": "voice_navi_redirect_bingo_hook",
-            "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-            "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@58dcb79403ed9359",
-            "bytes": 249151,
-            "sha256": "6b61411c86ee664a4a6f63c51b028cce7aa60d5185dffdaf99a2485bcfab9349",
-            "planBindings": [
-              "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
-            ]
-          }
-        },
-        {
-          "planId": "plan.psmap_suppress",
-          "runtimeContractId": "runtime.psmap_suppress.ee6f5baa0baddeff",
-          "optional": false,
-          "scriptId": "psmap_suppress_bingo_hook",
-          "script": {
-            "scriptId": "psmap_suppress_bingo_hook",
-            "assetPath": "frida/psmap_suppress_bingo_hook.js",
-            "runtimeVersion": "opensource-psmap_suppress_bingo_hook@4d6d8527e0f7e55c",
-            "bytes": 237278,
-            "sha256": "37f068856876faf5987782371d02237dbfea196e9099b9b3a8e9b0b9a44e3755",
-            "planBindings": [
-              "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
-            ]
-          }
-        }
-      ]
     }
   ],
   "scripts": [
@@ -7875,23 +7875,23 @@
       ]
     },
     {
-      "scriptId": "psmap_suppress_bingo_hook",
-      "assetPath": "frida/psmap_suppress_bingo_hook.js",
-      "runtimeVersion": "opensource-psmap_suppress_bingo_hook@4d6d8527e0f7e55c",
-      "bytes": 237278,
-      "sha256": "37f068856876faf5987782371d02237dbfea196e9099b9b3a8e9b0b9a44e3755",
+      "scriptId": "voice_navi_redirect_bingo_hook",
+      "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
+      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@b3a80196522e4d01",
+      "bytes": 250621,
+      "sha256": "82960dc84909aaf3696dc230f278d36629df6fea3375e117accbaf76e2a57293",
       "planBindings": [
-        "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
+        "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
       ]
     },
     {
-      "scriptId": "voice_navi_redirect_bingo_hook",
-      "assetPath": "frida/voice_navi_redirect_bingo_hook.js",
-      "runtimeVersion": "opensource-voice_navi_redirect_bingo_hook@58dcb79403ed9359",
-      "bytes": 249151,
-      "sha256": "6b61411c86ee664a4a6f63c51b028cce7aa60d5185dffdaf99a2485bcfab9349",
+      "scriptId": "psmap_suppress_bingo_hook",
+      "assetPath": "frida/psmap_suppress_bingo_hook.js",
+      "runtimeVersion": "opensource-psmap_suppress_bingo_hook@eef38152fb3d5fb2",
+      "bytes": 237661,
+      "sha256": "2b796e866e7b47d50d8c4d3c1693e3899c2a4c4ccb791dd9413ad1e4a46f2bb0",
       "planBindings": [
-        "plan.voice_navi_bingo|runtime.voice_navi_bingo.4264fed0c09a31ea"
+        "plan.psmap_suppress|runtime.psmap_suppress.ee6f5baa0baddeff"
       ]
     }
   ]
