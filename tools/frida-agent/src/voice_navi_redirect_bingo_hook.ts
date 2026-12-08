@@ -26,8 +26,10 @@ const PROP_LAST = PROP_PREFIX + "last_dest";
 const PROP_ERROR = PROP_PREFIX + "last_error";
 const PROP_SUPPRESS_PSMAP = PROP_PREFIX + "suppress_psmap";
 
-// 仅支持官方高德车机版包名；魔改/换包名的版本不会被识别，也收不到导航广播。
+// 默认官方高德车机版；可在插件里选择其他已安装的魔改包名。
 const AMAP_PACKAGE = "com.autonavi.amapauto";
+const PROP_AMAP_PACKAGE = PROP_PREFIX + "amap_package";
+const PACKAGE_PATTERN = /^[A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)+$/;
 const AMAP_ACTION = "AUTONAVI_STANDARD_BROADCAST_RECV";
 const AMAP_KEY_START_NAVI = 10038;
 const FLAG_ACTIVITY_NEW_TASK = 0x10000000;
@@ -144,6 +146,11 @@ function speakOkay(): void {
   }
 }
 
+function resolveAmapPackage(): string {
+  const value = prop(PROP_AMAP_PACKAGE, AMAP_PACKAGE).trim();
+  return PACKAGE_PATTERN.test(value) ? value : AMAP_PACKAGE;
+}
+
 function isAmapRunning(context: any): boolean {
   try {
     const ActivityManager: any = Java.use("android.app.ActivityManager");
@@ -152,7 +159,7 @@ function isAmapRunning(context: any): boolean {
     if (processes !== null) {
       for (let i = 0; i < processes.size(); i += 1) {
         const name = String(processes.get(i).processName);
-        if (name === "com.autonavi.amapauto") return true;
+        if (name === resolveAmapPackage()) return true;
       }
     }
   } catch (e) {
@@ -160,7 +167,7 @@ function isAmapRunning(context: any): boolean {
   }
   try {
     const Runtime: any = Java.use("java.lang.Runtime");
-    const process = Runtime.getRuntime().exec(["sh", "-c", "pidof com.autonavi.amapauto"]);
+    const process = Runtime.getRuntime().exec(["sh", "-c", "pidof " + resolveAmapPackage()]);
     const BufferedReader: any = Java.use("java.io.BufferedReader");
     const InputStreamReader: any = Java.use("java.io.InputStreamReader");
     const reader = BufferedReader.$new(InputStreamReader.$new(process.getInputStream()));
@@ -174,7 +181,7 @@ function isAmapRunning(context: any): boolean {
 
 function launchAmap(context: any): void {
   try {
-    const launch = context.getPackageManager().getLaunchIntentForPackage(AMAP_PACKAGE);
+    const launch = context.getPackageManager().getLaunchIntentForPackage(resolveAmapPackage());
     if (launch === null) {
       fail("amap_launch_intent_missing");
       return;
@@ -191,7 +198,7 @@ function sendAmapNavigation(context: any, dest: Dest): void {
   const Intent: any = Java.use("android.content.Intent");
   const intent = Intent.$new();
   intent.setAction(AMAP_ACTION);
-  intent.setPackage(AMAP_PACKAGE);
+  intent.setPackage(resolveAmapPackage());
   intent.putExtra.overload("java.lang.String", "int").call(intent, "KEY_TYPE", AMAP_KEY_START_NAVI);
   intent.putExtra.overload("java.lang.String", "java.lang.String").call(intent, "POINAME", dest.name);
   intent.putExtra.overload("java.lang.String", "double").call(intent, "LAT", dest.lat);

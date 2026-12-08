@@ -43,6 +43,8 @@ public final class HookFeatureBehaviorRegistry {
                 new F410sSidebarFeatureBehavior(context.getApplicationContext()));
         behaviors.put("star_key_app",
                 new StarKeyAppFeatureBehavior(context.getApplicationContext()));
+        behaviors.put("amap_package",
+                new AmapPackageFeatureBehavior(context.getApplicationContext()));
         behaviors.put("sgmw_navi_optimization_config",
                 new SgmwNaviOptimizationFeatureBehavior());
         behaviors.put("wifi_auto_recovery_interval", new WifiAutoRecoveryFeatureBehavior());

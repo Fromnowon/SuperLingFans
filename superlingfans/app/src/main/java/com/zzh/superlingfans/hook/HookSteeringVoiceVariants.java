@@ -82,7 +82,11 @@ final class HookSteeringVoiceVariants {
         if (isModel(profile, "BINGO_SERIES")
                 && profile.sdkInt == 28
                 && "E260MCE".equals(profile.project)) {
-            return new Variant(VOICE_NAVI_REDIRECT_BINGO, PSMAP_SUPPRESS_BINGO);
+            return new Variant(VOICE_NAVI_REDIRECT_BINGO,
+                    "app_select_dialog", "amap_package",
+                    "选择用于导航的高德应用（官方或魔改版）",
+                    "off", "off", Collections.emptyList(),
+                    PSMAP_SUPPRESS_BINGO);
         }
         return usesHuaqinHookFamily(profile) && profile.sdkInt == 33
                 ? new Variant(VOICE_NAVI_REDIRECT_HUAQIN) : null;
