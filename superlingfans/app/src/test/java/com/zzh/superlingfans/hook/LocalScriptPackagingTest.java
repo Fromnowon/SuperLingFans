@@ -13,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.security.MessageDigest;
 import java.util.stream.Stream;
 
 public final class LocalScriptPackagingTest {
@@ -107,5 +108,40 @@ public final class LocalScriptPackagingTest {
         assertTrue(contract.compatibility.matches("EQ100", 28, "V4.8.22", "822"));
         assertFalse(contract.compatibility.matches("F510C", 28, "V4.8.22", "822"));
         assertFalse(contract.compatibility.matches("EQ100", 33, "V4.8.22", "822"));
+    }
+
+    /**
+     * 运行期 LocalHookArtifactStore 会按索引里的 bytes/sha256 逐字节校验 assets 里的脚本，
+     * 索引与文件只要有一个字节不同，所有注入型功能都会停在 SCRIPT_UNAVAILABLE。
+     * 最常见的诱因是 Windows 工作区把 *.js 转成 CRLF，所以这里连行尾一起断言。
+     */
+    @Test
+    public void everyLocalScriptMatchesManifestBytesAndSha256() throws Exception {
+        Path assetRoot = Paths.get(System.getProperty("user.dir"))
+                .resolve("src/main/assets/frida");
+        JSONObject payload = new JSONObject(new String(Files.readAllBytes(
+                assetRoot.resolve("local_hooks.json")), StandardCharsets.UTF_8));
+        JSONArray scripts = payload.getJSONArray("scripts");
+        MessageDigest digest = MessageDigest.getInstance("SHA-256");
+        for (int index = 0; index < scripts.length(); index++) {
+            JSONObject script = scripts.getJSONObject(index);
+            String name = script.getString("assetPath").substring("frida/".length());
+            byte[] bytes = Files.readAllBytes(assetRoot.resolve(name));
+            assertEquals(name + " 字节数必须与 local_hooks.json 一致"
+                    + "（Windows 行尾转换会让它变大）",
+                    script.getLong("bytes"), bytes.length);
+            assertEquals(name + " sha256 必须与 local_hooks.json 一致",
+                    script.getString("sha256"), hex(digest.digest(bytes)));
+            assertFalse(name + " 不能含 CR 行尾",
+                    new String(bytes, StandardCharsets.UTF_8).contains("\r"));
+        }
+    }
+
+    private static String hex(byte[] data) {
+        StringBuilder builder = new StringBuilder(data.length * 2);
+        for (byte value : data) {
+            builder.append(String.format("%02x", value));
+        }
+        return builder.toString();
     }
 }

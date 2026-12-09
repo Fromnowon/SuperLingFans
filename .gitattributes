@@ -1,0 +1,13 @@
+# 注入脚本与索引必须逐字节一致：运行期 LocalHookArtifactStore 会按
+# local_hooks.json 里的 bytes/sha256 校验 assets 里的脚本，任何行尾转换都会让校验失败。
+# Windows 工作区曾因 autocrlf 把 frida/*.js 转成 CRLF，导致 v1.0.3 所有注入功能无法启用。
+superlingfans/app/src/main/assets/frida/*.js text eol=lf
+tools/frida-agent/scripts/*.mjs text eol=lf
+tools/frida-agent/src/ text eol=lf
+*.ts text eol=lf
+*.java text eol=lf
+*.kts text eol=lf
+*.bat text eol=crlf
+superlingfans/app/src/main/assets/*.gz binary
+*.png binary
+*.dat binary

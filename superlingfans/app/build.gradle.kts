@@ -119,6 +119,7 @@ dependencies {
 
 val verifyLocalHookAssets by tasks.registering {
     val manifestFile = layout.projectDirectory.file("src/main/assets/frida/local_hooks.json")
+    val assetsRoot = layout.projectDirectory.dir("src/main/assets/frida")
     val scripts = fileTree("src/main/assets/frida") { include("*.js") }
     inputs.files(manifestFile, scripts)
     doLast {
@@ -130,6 +131,40 @@ val verifyLocalHookAssets by tasks.registering {
         }
         if (!manifestFile.asFile.isFile) {
             throw GradleException("缺少本地插件索引；运行 node tools/frida-agent/scripts/build-hooks.mjs bundle")
+        }
+        // 索引里的 bytes/sha256 是运行期唯一信任来源（LocalHookArtifactStore 逐字节校验），
+        // 构建期必须先确认打包进 APK 的脚本与索引一致，否则打出来的包所有注入功能都装不上。
+        val root = assetsRoot.asFile
+        val payload = groovy.json.JsonSlurper()
+            .parseText(manifestFile.asFile.readText(Charsets.UTF_8)) as Map<*, *>
+        val problems = mutableListOf<String>()
+        for (contract in payload["contracts"] as List<*>) {
+            for (plan in (contract as Map<*, *>)["plans"] as List<*>) {
+                val script = (plan as Map<*, *>)["script"] as Map<*, *>
+                val name = (script["assetPath"] as String).substringAfterLast('/')
+                val file = File(root, name)
+                if (!file.isFile) {
+                    problems += "$name: 索引里有记录但 assets 里没有这个文件"
+                    continue
+                }
+                val bytes = file.readBytes()
+                val sha = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(bytes).joinToString("") { "%02x".format(it) }
+                val expectedBytes = (script["bytes"] as Number).toLong()
+                val expectedSha = script["sha256"] as String
+                if (bytes.size.toLong() != expectedBytes || sha != expectedSha) {
+                    val hasCrlf = bytes.any { it == '\r'.code.toByte() }
+                    problems += "$name: 索引期望 $expectedBytes 字节/$expectedSha，实际 " +
+                        "${bytes.size} 字节/$sha" +
+                        if (hasCrlf) "（含 CRLF 行尾，见 .gitattributes）" else ""
+                }
+            }
+        }
+        if (problems.isNotEmpty()) {
+            throw GradleException(
+                "本地注入脚本与 local_hooks.json 不一致，请重新运行 " +
+                    "node tools/frida-agent/scripts/build-hooks.mjs bundle：\n" +
+                    problems.joinToString("\n"))
         }
     }
 }

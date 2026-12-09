@@ -559,6 +559,7 @@ async function buildLocalBundle(manifest, contracts, options = { ids: [] }) {
       planBindings: [...(contractBindings.get(hook.id) ?? [])].sort(),
     });
   }
+  verifyLocalBundleAssets(scripts);
   const byId = new Map(scripts.map((script) => [script.scriptId, script]));
   const localContracts = contracts.contracts.map((contract) => ({
     ...contract,
@@ -603,15 +604,37 @@ function normalizeExistingLocalScript(script) {
     ? script.runtimeVersion.slice("opensource-".length) : script.runtimeVersion;
   const escaped = unprefixed.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp(`(?<!opensource-)${escaped}`, "g");
-  const text = sourceText.replace(pattern, script.runtimeVersion);
-  if (text === sourceText) return script;
-  fs.writeFileSync(assetFile, text, "utf8");
+  // 增量模式也必须把磁盘上的脚本归一成 LF，并重新计算字节数与哈希：
+  // 工作区里的脚本被 Windows autocrlf 转成 CRLF 后，旧索引的 bytes/sha256 就对不上，
+  // 打包后运行期 LocalHookArtifactStore 的逐字节校验会直接失败（v1.0.3 事故）。
+  const text = normalizeCompiledJavascript(sourceText.replace(pattern, script.runtimeVersion));
+  if (text !== sourceText) fs.writeFileSync(assetFile, text, "utf8");
   const bytes = fs.readFileSync(assetFile);
   return {
     ...script,
     bytes: bytes.length,
     sha256: crypto.createHash("sha256").update(bytes).digest("hex"),
   };
+}
+
+function verifyLocalBundleAssets(scripts) {
+  const problems = [];
+  for (const script of scripts) {
+    const file = resolveRepoPath(`superlingfans/app/src/main/assets/${script.assetPath}`);
+    const bytes = fs.readFileSync(file);
+    const sha = crypto.createHash("sha256").update(bytes).digest("hex");
+    if (bytes.length !== script.bytes || sha !== script.sha256) {
+      problems.push(`${script.assetPath}: 索引 ${script.bytes}/${script.sha256}，`
+        + `实际 ${bytes.length}/${sha}`);
+      continue;
+    }
+    if (bytes.includes(13)) {
+      problems.push(`${script.assetPath}: 含 CR 行尾，必须是 LF（见 .gitattributes）`);
+    }
+  }
+  if (problems.length > 0) {
+    throw new Error("本地脚本与索引不一致，打包后注入一定失败:\n" + problems.join("\n"));
+  }
 }
 
 function resourceOwnerForHook(hook) {
