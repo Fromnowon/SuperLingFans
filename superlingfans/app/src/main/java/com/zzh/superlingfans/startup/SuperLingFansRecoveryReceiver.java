@@ -25,6 +25,11 @@ public final class SuperLingFansRecoveryReceiver extends BroadcastReceiver {
         PowerManager.WakeLock wakeLock = acquireWakeLock(appContext);
         try {
             SuperLingFansLivenessStore store = new SuperLingFansLivenessStore(appContext);
+            if (store.isBootGateAborted(BootSessionIdentifier.current(appContext))) {
+                Log.i(TAG, "本次开机已被用户强制关闭，取消恢复 Alarm");
+                SuperLingFansLivenessScheduler.cancelRecoveryChains(appContext);
+                return;
+            }
             SuperLingFansLivenessStore.Snapshot snapshot = store.read();
             boolean stale = SuperLingFansLivenessPolicy.shouldAttemptRecovery(
                     snapshot.expectedShutdown,

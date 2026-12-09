@@ -32,6 +32,36 @@ public final class SuperLingFansLivenessScheduler {
         scheduleRecoveryAlarm(appContext, reason);
     }
 
+    /** 用户在开机倒计时阶段选择强制关闭时，取消全部后台恢复链避免再次拉起。 */
+    public static void cancelRecoveryChains(@NonNull Context context) {
+        Context appContext = context.getApplicationContext();
+        JobScheduler jobScheduler = (JobScheduler) appContext.getSystemService(
+                Context.JOB_SCHEDULER_SERVICE);
+        if (jobScheduler != null) {
+            try {
+                jobScheduler.cancel(RECOVERY_JOB_ID);
+            } catch (RuntimeException error) {
+                Log.w(TAG, "取消恢复 Job 失败", error);
+            }
+        }
+        AlarmManager alarmManager = (AlarmManager) appContext.getSystemService(
+                Context.ALARM_SERVICE);
+        try {
+            Intent intent = new Intent(appContext, SuperLingFansRecoveryReceiver.class);
+            PendingIntent pendingIntent = PendingIntent.getBroadcast(
+                    appContext, RECOVERY_ALARM_REQUEST_CODE, intent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (pendingIntent != null) {
+                if (alarmManager != null) {
+                    alarmManager.cancel(pendingIntent);
+                }
+                pendingIntent.cancel();
+            }
+        } catch (RuntimeException error) {
+            Log.w(TAG, "取消恢复 Alarm 失败", error);
+        }
+    }
+
     /** 服务启动、任务移除和服务销毁时使用的一次性 Alarm。 */
     public static boolean scheduleRecoveryAlarm(@NonNull Context context,
                                                 @NonNull String reason) {

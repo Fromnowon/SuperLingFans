@@ -19,6 +19,8 @@ public final class SuperLingFansLivenessStore {
     private static final String KEY_LAST_RECOVERY_SUCCESS = "last_recovery_success";
     private static final String KEY_EXPECTED_SHUTDOWN = "expected_shutdown";
     private static final String KEY_LAST_RECOVERY_FAILURE = "last_recovery_failure";
+    private static final String KEY_BOOT_GATE_HANDLED_TOKEN = "boot_gate_handled_token";
+    private static final String KEY_BOOT_GATE_ABORTED_TOKEN = "boot_gate_aborted_token";
     private static final int MAX_REASON_LENGTH = 240;
 
     private final SharedPreferences preferences;
@@ -109,6 +111,31 @@ public final class SuperLingFansLivenessStore {
                 nowMillis, read().lastHeartbeatMillis);
     }
 
+    /** 记录本次开机已放行（倒计时结束或用户手动打开应用），同时解除本次开机中止标记。 */
+    public void markBootGateHandled(@NonNull String bootToken) {
+        synchronized (lock) {
+            preferences.edit()
+                    .putString(KEY_BOOT_GATE_HANDLED_TOKEN, safeToken(bootToken))
+                    .remove(KEY_BOOT_GATE_ABORTED_TOKEN)
+                    .commit();
+        }
+    }
+
+    /** 记录本次开机已被用户点击“强制关闭”中止加载，仅对当前 bootToken 生效。 */
+    public void markBootGateAborted(@NonNull String bootToken) {
+        synchronized (lock) {
+            preferences.edit()
+                    .putString(KEY_BOOT_GATE_ABORTED_TOKEN, safeToken(bootToken))
+                    .remove(KEY_BOOT_GATE_HANDLED_TOKEN)
+                    .commit();
+        }
+    }
+
+    public boolean isBootGateAborted(@NonNull String bootToken) {
+        return SuperLingFansBootGatePolicy.isAbortedForBoot(
+                bootToken, read().bootGateAbortedToken);
+    }
+
     @NonNull
     private Snapshot readLocked() {
         return new Snapshot(
@@ -118,7 +145,19 @@ public final class SuperLingFansLivenessStore {
                 preferences.getString(KEY_LAST_RECOVERY_REASON, ""),
                 preferences.getLong(KEY_LAST_RECOVERY_SUCCESS, 0L),
                 preferences.getBoolean(KEY_EXPECTED_SHUTDOWN, false),
-                preferences.getString(KEY_LAST_RECOVERY_FAILURE, ""));
+                preferences.getString(KEY_LAST_RECOVERY_FAILURE, ""),
+                safeToken(preferences.getString(KEY_BOOT_GATE_HANDLED_TOKEN, "")),
+                safeToken(preferences.getString(KEY_BOOT_GATE_ABORTED_TOKEN, "")));
+    }
+
+    @NonNull
+    private static String safeToken(String token) {
+        if (token == null) {
+            return "";
+        }
+        String trimmed = token.trim();
+        return trimmed.length() <= MAX_REASON_LENGTH
+                ? trimmed : trimmed.substring(0, MAX_REASON_LENGTH);
     }
 
     @NonNull
@@ -144,6 +183,10 @@ public final class SuperLingFansLivenessStore {
         public final boolean expectedShutdown;
         @NonNull
         public final String lastRecoveryFailure;
+        @NonNull
+        public final String bootGateHandledToken;
+        @NonNull
+        public final String bootGateAbortedToken;
 
         private Snapshot(long startupGeneration,
                          long serviceStartedAtMillis,
@@ -151,7 +194,9 @@ public final class SuperLingFansLivenessStore {
                          @NonNull String lastRecoveryReason,
                          long lastRecoverySuccessMillis,
                          boolean expectedShutdown,
-                         @NonNull String lastRecoveryFailure) {
+                         @NonNull String lastRecoveryFailure,
+                         @NonNull String bootGateHandledToken,
+                         @NonNull String bootGateAbortedToken) {
             this.startupGeneration = startupGeneration;
             this.serviceStartedAtMillis = serviceStartedAtMillis;
             this.lastHeartbeatMillis = lastHeartbeatMillis;
@@ -159,6 +204,8 @@ public final class SuperLingFansLivenessStore {
             this.lastRecoverySuccessMillis = lastRecoverySuccessMillis;
             this.expectedShutdown = expectedShutdown;
             this.lastRecoveryFailure = lastRecoveryFailure;
+            this.bootGateHandledToken = bootGateHandledToken;
+            this.bootGateAbortedToken = bootGateAbortedToken;
         }
     }
 }

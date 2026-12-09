@@ -1,6 +1,6 @@
 <div align="center">
 
-# 超级菱粉 · SuperLingFans `v1.0.1`
+# 超级菱粉 · SuperLingFans `v1.0.3`
 
 **面向五菱 / 宝骏系车机的纯本地离线、零外部桌面依赖的 Android 原生开源增强基座**
 
@@ -8,7 +8,7 @@
 [![高危警告](https://img.shields.io/badge/%E9%AB%98%E5%8D%B1%E8%AD%A6%E5%91%8A-%E4%BF%AE%E6%94%B9%E8%BD%A6%E6%9C%BA%E8%BF%90%E8%A1%8C%E6%97%B6%20%C2%B7%20%E4%BD%BF%E7%94%A8%E5%90%8E%E6%9E%9C%E8%87%AA%E8%B4%9F-dc2626?style=for-the-badge&labelColor=1e293b)](#使用前必读)
 [![开源基座](https://img.shields.io/badge/%E5%BC%80%E6%BA%90%E5%9F%BA%E5%BA%A7-%E6%AC%A2%E8%BF%8E%E5%AE%9E%E8%BD%A6%20PR%20%C2%B7%20%E9%BC%93%E5%8A%B1%E9%85%8D%E5%90%88%20AI%20%E8%87%AA%E8%A1%8C%E4%BF%AE%E5%A4%8D-4f46e5?style=for-the-badge&labelColor=1e293b)](#参与贡献推荐配合-ai-协作修复)
 
-![Version](https://img.shields.io/badge/Version-v1.0.1-2563eb?style=flat)
+![Version](https://img.shields.io/badge/Version-v1.0.3-2563eb?style=flat)
 ![License](https://img.shields.io/badge/License-GPL--3.0-0d9488?style=flat)
 ![Android](https://img.shields.io/badge/Android-9%20~%2013%20(API%2028%2B)-15803d?style=flat)
 ![运行模式](https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%A8%A1%E5%BC%8F-%E7%BA%AF%E6%9C%AC%E5%9C%B0%E7%A6%BB%E7%BA%BF-0284c7?style=flat)

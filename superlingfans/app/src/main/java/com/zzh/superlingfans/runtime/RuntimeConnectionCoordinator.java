@@ -32,6 +32,7 @@ final class RuntimeConnectionCoordinator {
     private final AdbLoopbackCoordinator adbLoopbackCoordinator;
     private final AdbRootSessionCoordinator adbRootSessionCoordinator;
     private final BackgroundRunAuthorizationManager backgroundRunAuthorizationManager;
+    private final OverlayAuthorizationManager overlayAuthorizationManager;
     private final HookEngine hookEngine;
     private final LingFansInjectorManager injectorManager;
     private final RuntimeStatePublisher statePublisher;
@@ -55,6 +56,8 @@ final class RuntimeConnectionCoordinator {
         adbRootSessionCoordinator = new AdbRootSessionCoordinator(adbClient);
         backgroundRunAuthorizationManager =
                 new BackgroundRunAuthorizationManager(context, adbClient);
+        overlayAuthorizationManager =
+                new OverlayAuthorizationManager(context, adbClient);
     }
 
     boolean isPrivilegedSessionReady() {
@@ -112,6 +115,24 @@ final class RuntimeConnectionCoordinator {
         }
     }
 
+    void ensureOverlayAuthorization() {
+        if (overlayAuthorizationManager.isConfirmed()) {
+            return;
+        }
+        OverlayAuthorizationManager.Result result =
+                overlayAuthorizationManager.ensureAuthorized();
+        if (result.state == OverlayAuthorizationManager.State.GRANTED) {
+            callbacks.record(PluginDiagnosticLogStore.Level.NORMAL, "悬浮窗",
+                    "悬浮窗权限已自动完成，用于开机保护提示");
+        } else if (result.state == OverlayAuthorizationManager.State.ALREADY_AUTHORIZED) {
+            callbacks.record(PluginDiagnosticLogStore.Level.NORMAL, "悬浮窗",
+                    "悬浮窗权限已确认");
+        } else {
+            callbacks.record(PluginDiagnosticLogStore.Level.ATTENTION, "悬浮窗",
+                    "悬浮窗权限尚未完成，将在后续检查中重试");
+        }
+    }
+
     boolean ensurePrivilegedAdbSession() {
         AdbLoopbackCoordinator.Result connection =
                 adbLoopbackCoordinator.connectEnsuringLoopback();
@@ -132,6 +153,7 @@ final class RuntimeConnectionCoordinator {
         if (rootSession.rootReady) {
             privilegedAdbBootstrapComplete = true;
             ensureBackgroundRunAuthorization();
+            ensureOverlayAuthorization();
         } else {
             privilegedAdbBootstrapComplete = false;
         }

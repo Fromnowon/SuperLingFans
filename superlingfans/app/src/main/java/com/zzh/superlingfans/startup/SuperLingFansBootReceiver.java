@@ -41,8 +41,14 @@ public final class SuperLingFansBootReceiver extends BroadcastReceiver {
                 new SafetyModeStore(appContext).markExpectedShutdown();
                 return;
             case START_GUARDIAN:
-                Log.i(TAG, "启动守护巡检: " + action);
                 SuperLingFansLivenessStore store = new SuperLingFansLivenessStore(appContext);
+                if (!SuperLingFansBootGatePolicy.isManualOverrideReason(action)
+                        && store.isBootGateAborted(BootSessionIdentifier.current(appContext))) {
+                    Log.i(TAG, "本次开机已被用户强制关闭，忽略启动动作: " + action);
+                    SuperLingFansLivenessScheduler.cancelRecoveryChains(appContext);
+                    return;
+                }
+                Log.i(TAG, "启动守护巡检: " + action);
                 store.clearExpectedShutdown(action);
                 SuperLingFansLivenessScheduler.registerRecoveryChains(appContext, action);
                 if (!SuperLingFansGuardianService.start(appContext, action)) {

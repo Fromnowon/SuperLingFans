@@ -20,6 +20,13 @@ public final class SuperLingFansRecoveryJobService extends JobService {
         }
         String reason = reasonFrom(params.getExtras());
         SuperLingFansLivenessStore store = new SuperLingFansLivenessStore(this);
+        boolean abortedForBoot = store.isBootGateAborted(BootSessionIdentifier.current(this));
+        if (abortedForBoot) {
+            Log.i(TAG, "本次开机已被用户强制关闭，取消恢复 Job");
+            SuperLingFansLivenessScheduler.cancelRecoveryChains(this);
+            jobFinished(params, false);
+            return false;
+        }
         try {
             SuperLingFansLivenessStore.Snapshot snapshot = store.read();
             if (SuperLingFansLivenessPolicy.shouldAttemptRecovery(
@@ -37,7 +44,9 @@ public final class SuperLingFansRecoveryJobService extends JobService {
             store.recordRecoveryFailure("Job 异常：" + error.getClass().getSimpleName());
             SuperLingFansLivenessScheduler.scheduleRecoveryAlarm(this, "Job 异常");
         } finally {
-            SuperLingFansLivenessScheduler.rescheduleRecoveryJob(this, "Job 执行完成");
+            if (!store.isBootGateAborted(BootSessionIdentifier.current(this))) {
+                SuperLingFansLivenessScheduler.rescheduleRecoveryJob(this, "Job 执行完成");
+            }
             jobFinished(params, false);
         }
         return false;
@@ -45,7 +54,10 @@ public final class SuperLingFansRecoveryJobService extends JobService {
 
     @Override
     public boolean onStopJob(@NonNull JobParameters params) {
-        SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "Job 被系统中止");
+        SuperLingFansLivenessStore store = new SuperLingFansLivenessStore(this);
+        if (!store.isBootGateAborted(BootSessionIdentifier.current(this))) {
+            SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "Job 被系统中止");
+        }
         return false;
     }
 

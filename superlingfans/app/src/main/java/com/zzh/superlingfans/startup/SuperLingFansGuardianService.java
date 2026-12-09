@@ -9,13 +9,16 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.drawable.Icon;
 import android.os.IBinder;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.UserManager;
 import android.util.Log;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -32,6 +35,8 @@ import java.util.concurrent.Executors;
 /** 独立应用存活前台守护；插件巡检失败不影响守护服务继续运行。 */
 public final class SuperLingFansGuardianService extends Service
         implements SuperLingFansRuntime.StateListener, SuperLingFansRuntime.GuardianCycleListener {
+    public static final String ACTION_ABORT_BOOT_LOAD =
+            "com.zzh.superlingfans.action.ABORT_BOOT_LOAD";
     public static final String EXTRA_REASON = "com.zzh.superlingfans.extra.GUARDIAN_REASON";
     public static final String REASON_PROVIDER_REFRESH = "provider_refresh";
     public static final String REASON_FEATURE_CHANGE = "feature_change";
@@ -41,15 +46,19 @@ public final class SuperLingFansGuardianService extends Service
     public static final String REASON_JOB_RECOVERY = "job_recovery";
     public static final String REASON_ALARM_RECOVERY = "alarm_recovery";
     public static final String REASON_HOOK_TEST_GATE_RESUMED = "hook_test_gate_resumed";
+    public static final String REASON_BOOT_COUNTDOWN_COMPLETED = "boot_countdown_completed";
 
     private static final String TAG = "SuperLingFansGuardian";
     private static final String CHANNEL_ID = "superlingfans_guardian";
     private static final int NOTIFICATION_ID = 2401;
+    private static final int ABORT_ACTION_REQUEST_CODE = 2405;
 
     @Nullable
     private volatile SuperLingFansRuntime runtime;
     @Nullable
     private SuperLingFansLivenessStore livenessStore;
+    @Nullable
+    private BootCountdownOverlayController bootCountdownController;
     private final Object runtimeLock = new Object();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService runtimeInitializer = Executors.newSingleThreadExecutor(runnable -> {
@@ -61,8 +70,33 @@ public final class SuperLingFansGuardianService extends Service
     private boolean runtimeInitializationScheduled;
     private boolean recoverySignalReceiverRegistered;
     private volatile boolean destroyed;
+    private volatile boolean bootCountdownActive;
+    private volatile boolean waitingForBootUiReady;
+    private volatile boolean suppressedByBootAbort;
+    private long bootUiWaitStartedAtMillis;
+    @NonNull
+    private String pendingBootCountdownToken = "";
+    @NonNull
+    private String pendingBootCountdownReason = REASON_SERVICE_RESTART;
     @NonNull
     private String pendingRuntimeReason = REASON_SERVICE_RESTART;
+    private final Runnable bootUiReadyPollRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (destroyed || suppressedByBootAbort || !waitingForBootUiReady) {
+                return;
+            }
+            long elapsed = SystemClock.elapsedRealtime() - bootUiWaitStartedAtMillis;
+            if (isBootUiReady(pendingBootCountdownReason)
+                    || elapsed >= SuperLingFansBootGatePolicy.BOOT_UI_READY_MAX_WAIT_MILLIS) {
+                waitingForBootUiReady = false;
+                startCountdownOverlayNow(pendingBootCountdownToken, pendingBootCountdownReason);
+                return;
+            }
+            mainHandler.postDelayed(this,
+                    SuperLingFansBootGatePolicy.BOOT_UI_READY_POLL_INTERVAL_MILLIS);
+        }
+    };
     private final Runnable heartbeatRunnable = new Runnable() {
         @Override
         public void run() {
@@ -80,13 +114,19 @@ public final class SuperLingFansGuardianService extends Service
     private final BroadcastReceiver recoverySignalReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            if (destroyed) {
+            if (destroyed || suppressedByBootAbort) {
+                return;
+            }
+            if (bootCountdownActive || waitingForBootUiReady) {
                 return;
             }
             String action = intent == null ? "unknown" : intent.getAction();
             String reason = "动态恢复信号：" + (action == null ? "unknown" : action);
             SuperLingFansLivenessStore store = livenessStore;
             if (store != null) {
+                if (store.isBootGateAborted(BootSessionIdentifier.current(getApplicationContext()))) {
+                    return;
+                }
                 store.recordRecoveryReason(reason);
             }
             SuperLingFansLivenessScheduler.ensureRecoveryJob(
@@ -122,13 +162,12 @@ public final class SuperLingFansGuardianService extends Service
             return;
         }
         livenessStore = new SuperLingFansLivenessStore(getApplicationContext());
+        bootCountdownController = new BootCountdownOverlayController(getApplicationContext());
         livenessStore.beginServiceStart(REASON_SERVICE_RESTART);
         try {
             createNotificationChannel();
             startForeground(NOTIFICATION_ID, buildNotification(
                     getString(R.string.super_lingfans_notification_waiting)));
-            SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "服务已启动");
-            SuperLingFansLivenessScheduler.scheduleRecoveryAlarm(this, "服务已启动");
             registerRecoverySignalReceiver();
             mainHandler.post(heartbeatRunnable);
         } catch (RuntimeException error) {
@@ -146,21 +185,56 @@ public final class SuperLingFansGuardianService extends Service
             stopSelf(startId);
             return START_NOT_STICKY;
         }
+        if (intent != null && ACTION_ABORT_BOOT_LOAD.equals(intent.getAction())) {
+            abortBootLoadAndStop(startId);
+            return START_NOT_STICKY;
+        }
         String reason = intent == null ? REASON_SERVICE_RESTART
                 : intent.getStringExtra(EXTRA_REASON);
         String safeReason = reason == null ? REASON_SERVICE_RESTART : reason;
-        SuperLingFansLivenessStore store = livenessStore;
-        if (store == null) {
-            store = new SuperLingFansLivenessStore(getApplicationContext());
-            livenessStore = store;
+        SuperLingFansLivenessStore store = ensureLivenessStore();
+        if (!isUserUnlocked()) {
+            Log.i(TAG, "用户尚未解锁，跳过本轮后台检查");
+            if (!store.isBootGateAborted(BootSessionIdentifier.current(this))) {
+                store.recordRecoverySuccess(safeReason);
+                store.recordRecoveryReason(safeReason);
+                SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "服务收到启动请求");
+                SuperLingFansLivenessScheduler.scheduleRecoveryAlarm(this, "服务收到启动请求");
+            }
+            return START_STICKY;
         }
+
+        String currentBootToken = BootSessionIdentifier.current(this);
+        SuperLingFansLivenessStore.Snapshot snapshot = store.read();
+        SuperLingFansBootGatePolicy.Decision decision = SuperLingFansBootGatePolicy.resolve(
+                safeReason,
+                currentBootToken,
+                snapshot.bootGateHandledToken,
+                snapshot.bootGateAbortedToken);
+
+        if (decision == SuperLingFansBootGatePolicy.Decision.ABORTED_FOR_THIS_BOOT) {
+            Log.i(TAG, "本次开机已被用户强制关闭，停止守护服务: " + safeReason);
+            suppressedByBootAbort = true;
+            bootCountdownActive = false;
+            SuperLingFansLivenessScheduler.cancelRecoveryChains(this);
+            stopSelf(startId);
+            return START_NOT_STICKY;
+        }
+
+        suppressedByBootAbort = false;
         store.recordRecoverySuccess(safeReason);
         store.recordRecoveryReason(safeReason);
         SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "服务收到启动请求");
         SuperLingFansLivenessScheduler.scheduleRecoveryAlarm(this, "服务收到启动请求");
-        if (!isUserUnlocked()) {
-            Log.i(TAG, "用户尚未解锁，跳过本轮后台检查");
+
+        if (decision == SuperLingFansBootGatePolicy.Decision.SHOW_COUNTDOWN) {
+            startOrKeepBootCountdown(currentBootToken, safeReason);
             return START_STICKY;
+        }
+
+        if (SuperLingFansBootGatePolicy.isManualOverrideReason(safeReason)) {
+            store.markBootGateHandled(currentBootToken);
+            cancelActiveBootCountdown();
         }
         scheduleRuntimeInitialization(safeReason);
         return START_STICKY;
@@ -169,8 +243,14 @@ public final class SuperLingFansGuardianService extends Service
     @Override
     public void onDestroy() {
         destroyed = true;
+        bootCountdownActive = false;
+        waitingForBootUiReady = false;
+        mainHandler.removeCallbacks(bootUiReadyPollRunnable);
         mainHandler.removeCallbacks(heartbeatRunnable);
         unregisterRecoverySignalReceiver();
+        if (bootCountdownController != null) {
+            bootCountdownController.dismiss();
+        }
         SuperLingFansRuntime current;
         synchronized (runtimeLock) {
             current = runtime;
@@ -187,13 +267,19 @@ public final class SuperLingFansGuardianService extends Service
         }
         runtimeInitializer.shutdownNow();
         SuperLingFansLivenessStore store = livenessStore;
-        if (store != null) {
-            if (!store.read().expectedShutdown) {
-                store.recordRecoveryFailure("前台守护服务被销毁");
+        boolean abortedForBoot = suppressedByBootAbort
+                || (store != null && store.isBootGateAborted(BootSessionIdentifier.current(this)));
+        if (abortedForBoot) {
+            SuperLingFansLivenessScheduler.cancelRecoveryChains(this);
+        } else {
+            if (store != null) {
+                if (!store.read().expectedShutdown) {
+                    store.recordRecoveryFailure("前台守护服务被销毁");
+                }
             }
+            SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "服务销毁");
+            SuperLingFansLivenessScheduler.scheduleRecoveryAlarm(this, "服务销毁");
         }
-        SuperLingFansLivenessScheduler.ensureRecoveryJob(this, "服务销毁");
-        SuperLingFansLivenessScheduler.scheduleRecoveryAlarm(this, "服务销毁");
         stopForeground(true);
         super.onDestroy();
     }
@@ -201,6 +287,11 @@ public final class SuperLingFansGuardianService extends Service
     @Override
     public void onTaskRemoved(@Nullable Intent rootIntent) {
         SuperLingFansLivenessStore store = livenessStore;
+        if (suppressedByBootAbort
+                || (store != null && store.isBootGateAborted(BootSessionIdentifier.current(this)))) {
+            super.onTaskRemoved(rootIntent);
+            return;
+        }
         if (store != null) {
             store.recordRecoveryReason("最近任务移除");
         }
@@ -213,6 +304,11 @@ public final class SuperLingFansGuardianService extends Service
     public void onTrimMemory(int level) {
         if (level >= TRIM_MEMORY_BACKGROUND) {
             SuperLingFansLivenessStore store = livenessStore;
+            if (suppressedByBootAbort
+                    || (store != null && store.isBootGateAborted(BootSessionIdentifier.current(this)))) {
+                super.onTrimMemory(level);
+                return;
+            }
             if (store != null) {
                 store.recordRecoveryReason("内存回收提示：" + level);
             }
@@ -377,6 +473,9 @@ public final class SuperLingFansGuardianService extends Service
         if (REASON_HOOK_TEST_GATE_RESUMED.equals(reason)) {
             return "命令行恢复自动注入";
         }
+        if (REASON_BOOT_COUNTDOWN_COMPLETED.equals(reason)) {
+            return "开机倒计时完成";
+        }
         if (SuperLingFansStartupPolicy.ACTION_MY_PACKAGE_REPLACED.equals(reason)) {
             return "应用更新完成";
         }
@@ -421,6 +520,172 @@ public final class SuperLingFansGuardianService extends Service
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) {
             manager.notify(NOTIFICATION_ID, buildNotification(text));
+        }
+    }
+
+    @NonNull
+    private SuperLingFansLivenessStore ensureLivenessStore() {
+        SuperLingFansLivenessStore store = livenessStore;
+        if (store == null) {
+            store = new SuperLingFansLivenessStore(getApplicationContext());
+            livenessStore = store;
+        }
+        return store;
+    }
+
+    private void startOrKeepBootCountdown(@NonNull String bootToken, @NonNull String reason) {
+        pendingBootCountdownToken = bootToken;
+        pendingBootCountdownReason = reason;
+        if (bootCountdownActive) {
+            return;
+        }
+        if (!isBootUiReady(reason)) {
+            if (!waitingForBootUiReady) {
+                waitingForBootUiReady = true;
+                bootUiWaitStartedAtMillis = SystemClock.elapsedRealtime();
+                Log.i(TAG, "系统仍在开机引导中，暂缓弹出 5 秒倒计时浮窗: bootToken=" + bootToken
+                        + ", reason=" + reason);
+                mainHandler.removeCallbacks(bootUiReadyPollRunnable);
+                mainHandler.postDelayed(bootUiReadyPollRunnable,
+                        SuperLingFansBootGatePolicy.BOOT_UI_READY_POLL_INTERVAL_MILLIS);
+            }
+            return;
+        }
+        waitingForBootUiReady = false;
+        mainHandler.removeCallbacks(bootUiReadyPollRunnable);
+        startCountdownOverlayNow(bootToken, reason);
+    }
+
+    private void startCountdownOverlayNow(@NonNull String bootToken, @NonNull String reason) {
+        if (destroyed || suppressedByBootAbort) {
+            return;
+        }
+        bootCountdownActive = true;
+        Log.i(TAG, "车机重启后进入 5 秒防软砖倒计时: bootToken=" + bootToken + ", reason=" + reason);
+        BootCountdownOverlayController controller = bootCountdownController;
+        if (controller == null) {
+            controller = new BootCountdownOverlayController(getApplicationContext());
+            bootCountdownController = controller;
+        }
+        controller.startIfIdle(new BootCountdownOverlayController.Callbacks() {
+            @Override
+            public void onTick(int remainingSeconds, boolean overlayVisible) {
+                if (!destroyed && !suppressedByBootAbort) {
+                    updateCountdownNotification(remainingSeconds);
+                }
+            }
+
+            @Override
+            public void onCountdownCompleted() {
+                bootCountdownActive = false;
+                if (destroyed || suppressedByBootAbort) {
+                    return;
+                }
+                Log.i(TAG, "开机 5 秒倒计时结束，开始正常加载超级菱粉: bootToken=" + bootToken);
+                ensureLivenessStore().markBootGateHandled(bootToken);
+                updateNotification(getString(R.string.super_lingfans_notification_waiting));
+                scheduleRuntimeInitialization(REASON_BOOT_COUNTDOWN_COMPLETED);
+            }
+
+            @Override
+            public void onForceCloseRequested() {
+                abortBootLoadAndStop(null);
+            }
+        });
+    }
+
+    private void cancelActiveBootCountdown() {
+        waitingForBootUiReady = false;
+        mainHandler.removeCallbacks(bootUiReadyPollRunnable);
+        if (!bootCountdownActive && (bootCountdownController == null || !bootCountdownController.isActive())) {
+            return;
+        }
+        bootCountdownActive = false;
+        if (bootCountdownController != null) {
+            bootCountdownController.dismiss();
+        }
+        updateNotification(getString(R.string.super_lingfans_notification_waiting));
+    }
+
+    private void abortBootLoadAndStop(@Nullable Integer startId) {
+        waitingForBootUiReady = false;
+        mainHandler.removeCallbacks(bootUiReadyPollRunnable);
+        bootCountdownActive = false;
+        suppressedByBootAbort = true;
+        if (bootCountdownController != null) {
+            bootCountdownController.dismiss();
+        }
+        String bootToken = BootSessionIdentifier.current(this);
+        SuperLingFansLivenessStore store = ensureLivenessStore();
+        store.markBootGateAborted(bootToken);
+        store.recordRecoveryReason("开机倒计时被用户强制关闭");
+        SuperLingFansLivenessScheduler.cancelRecoveryChains(this);
+        Log.i(TAG, "用户点击强制关闭，中止本次开机加载并退出守护: bootToken=" + bootToken);
+        mainHandler.post(() -> {
+            try {
+                Toast.makeText(getApplicationContext(),
+                        R.string.super_lingfans_boot_countdown_aborted_toast,
+                        Toast.LENGTH_SHORT).show();
+            } catch (RuntimeException ignored) {
+            }
+        });
+        if (startId != null) {
+            stopSelf(startId);
+        } else {
+            stopSelf();
+        }
+    }
+
+    private void updateCountdownNotification(int remainingSeconds) {
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager == null) {
+            return;
+        }
+        Intent launchIntent = new Intent(this, MainActivity.class);
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
+        PendingIntent contentIntent = PendingIntent.getActivity(this, 0, launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Intent abortIntent = new Intent(this, SuperLingFansGuardianService.class);
+        abortIntent.setAction(ACTION_ABORT_BOOT_LOAD);
+        PendingIntent abortPendingIntent = PendingIntent.getService(this, ABORT_ACTION_REQUEST_CODE,
+                abortIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Notification.Action abortAction = new Notification.Action.Builder(
+                Icon.createWithResource(this, R.drawable.ic_super_lingfans_guardian),
+                getString(R.string.super_lingfans_boot_countdown_force_close),
+                abortPendingIntent).build();
+
+        Notification notification = new Notification.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_super_lingfans_guardian)
+                .setContentTitle(getString(R.string.super_lingfans_boot_countdown_title))
+                .setContentText(getString(R.string.super_lingfans_boot_countdown_notification,
+                        Math.max(1, remainingSeconds)))
+                .setContentIntent(contentIntent)
+                .addAction(abortAction)
+                .setOngoing(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
+                .setShowWhen(false)
+                .build();
+        manager.notify(NOTIFICATION_ID, notification);
+    }
+
+    private static boolean isBootUiReady(@NonNull String reason) {
+        String sysBootCompleted = readSystemProperty("sys.boot_completed");
+        String bootAnimExit = readSystemProperty("service.bootanim.exit");
+        return SuperLingFansBootGatePolicy.isReadyToShowBootCountdown(
+                reason, sysBootCompleted, bootAnimExit);
+    }
+
+    @NonNull
+    private static String readSystemProperty(@NonNull String key) {
+        try {
+            Class<?> systemProperties = Class.forName("android.os.SystemProperties");
+            Object value = systemProperties.getMethod("get", String.class, String.class)
+                    .invoke(null, key, "");
+            return value instanceof String ? (String) value : "";
+        } catch (Exception ignored) {
+            return "";
         }
     }
 

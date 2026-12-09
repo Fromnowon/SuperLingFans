@@ -5,4 +5,9 @@
     <string name="super_lingfans_notification_waiting">正在等待车机服务</string>
     <string name="super_lingfans_notification_restoring">正在恢复已开启功能</string>
     <string name="super_lingfans_notification_ready">车机增强功能已就绪</string>
+    <string name="super_lingfans_boot_countdown_title">超级菱粉即将开始加载</string>
+    <string name="super_lingfans_boot_countdown_message">车机已重启，倒计时结束后自动启动；如遇异常可立即打断</string>
+    <string name="super_lingfans_boot_countdown_force_close">强制关闭</string>
+    <string name="super_lingfans_boot_countdown_notification">超级菱粉即将开始加载（%1$d 秒后启动）</string>
+    <string name="super_lingfans_boot_countdown_aborted_toast">已中止本次开机加载，手动打开或下次重启后恢复</string>
 </resources>
