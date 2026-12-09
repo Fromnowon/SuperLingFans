@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-010175ee7eb1e2c5",
+  "buildId": "local-ef34a4f676771cfd",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -729,9 +729,9 @@
           "script": {
             "scriptId": "lyra_tips_f510s_hook",
             "assetPath": "frida/lyra_tips_f510s_hook.js",
-            "runtimeVersion": "opensource-lyra_tips_f510s_hook@06fd70287f89ffde",
-            "bytes": 485449,
-            "sha256": "63e0e5add35ab8b70f385ebc91b6d4da32c722477f7e8c35f7ade79916c83c9e",
+            "runtimeVersion": "opensource-lyra_tips_f510s_hook@19ba8a0bcdbc1c58",
+            "bytes": 485734,
+            "sha256": "cdc9679949c5c66b27e7b39234f4d8225b2b2d81b71611a83341dab894340153",
             "planBindings": [
               "plan.lyra_tips_hook|runtime.lyra_tips_hook.e4e32826d4a495c2"
             ]
@@ -7237,9 +7237,9 @@
     {
       "scriptId": "lyra_tips_f510s_hook",
       "assetPath": "frida/lyra_tips_f510s_hook.js",
-      "runtimeVersion": "opensource-lyra_tips_f510s_hook@06fd70287f89ffde",
-      "bytes": 485449,
-      "sha256": "63e0e5add35ab8b70f385ebc91b6d4da32c722477f7e8c35f7ade79916c83c9e",
+      "runtimeVersion": "opensource-lyra_tips_f510s_hook@19ba8a0bcdbc1c58",
+      "bytes": 485734,
+      "sha256": "cdc9679949c5c66b27e7b39234f4d8225b2b2d81b71611a83341dab894340153",
       "planBindings": [
         "plan.lyra_tips_hook|runtime.lyra_tips_hook.e4e32826d4a495c2"
       ]

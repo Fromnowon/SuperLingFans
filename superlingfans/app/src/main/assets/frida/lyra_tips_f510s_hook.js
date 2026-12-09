@@ -13524,7 +13524,7 @@ std_string_c_str (StdString * self)
   // tools/frida-agent/src/lyra_tips_f510s_hook.ts
   var TAG = "[LINGFANS_LYRA_TIPS_F510S_HOOK]";
   var MODE = "f510s";
-  var HOOK_VERSION = "opensource-lyra_tips_f510s_hook@06fd70287f89ffde";
+  var HOOK_VERSION = "opensource-lyra_tips_f510s_hook@19ba8a0bcdbc1c58";
   var GLOBAL_INSTALLED_FLAG = "__LINGFANS_LYRA_TIPS_F510S_HOOK_INSTALLED_VERSION__";
   var PROP_STATE = "debug.lf.lyra_tips_hook_state";
   var PROP_PID = "debug.lf.lyra_tips_hook_pid";
@@ -13547,9 +13547,11 @@ std_string_c_str (StdString * self)
   var CLASS_WINDOW_MANAGER_LAYOUT_PARAMS = "android.view.WindowManager$LayoutParams";
   var VISIBILITY_VISIBLE = 0;
   var VISIBILITY_GONE = 8;
-  var WINDOW_TYPE_APPLICATION_OVERLAY = 2018;
-  var GRAVITY_TOP_START = 8388659;
-  var GRAVITY_TOP_END = 8388661;
+  var WINDOW_TYPE_SYSTEM_DIALOG = 2008;
+  var WINDOW_TYPE_APPLICATION_ATTACHED_DIALOG = 2018;
+  var WINDOW_TYPE_APPLICATION_OVERLAY = 2038;
+  var GRAVITY_TOP_MASK = 48;
+  var GRAVITY_HORIZONTAL_MASK = 8388615;
   var internalCall = false;
   var trackedHiddenViewHashes = /* @__PURE__ */ new Set();
   function log(message) {
@@ -13990,8 +13992,11 @@ std_string_c_str (StdString * self)
     const gravity = readNumberProperty(layoutParams, "gravity");
     const width = readNumberProperty(layoutParams, "width");
     const height = readNumberProperty(layoutParams, "height");
-    const mainWindow = type === WINDOW_TYPE_APPLICATION_OVERLAY && format === 1 && width === -2 && height === -2 && (gravity === GRAVITY_TOP_START || gravity === GRAVITY_TOP_END);
-    const touchWindow = type === WINDOW_TYPE_APPLICATION_OVERLAY && format === 1 && gravity === GRAVITY_TOP_START && width >= 250 && width <= 450 && height >= 40 && height <= 140;
+    const lyraType = type === WINDOW_TYPE_SYSTEM_DIALOG || type === WINDOW_TYPE_APPLICATION_ATTACHED_DIALOG || type === WINDOW_TYPE_APPLICATION_OVERLAY;
+    const topGravity = (gravity & GRAVITY_TOP_MASK) === GRAVITY_TOP_MASK;
+    const edgeGravity = (gravity & GRAVITY_HORIZONTAL_MASK) !== 0;
+    const mainWindow = lyraType && format === 1 && width === -2 && height === -2 && topGravity && edgeGravity;
+    const touchWindow = lyraType && format === 1 && topGravity && edgeGravity && width >= 250 && width <= 450 && height >= 40 && height <= 140;
     const matched = mainWindow || touchWindow;
     if (matched) {
       log(`lyra_window_params type=${type} format=${format} gravity=${gravity} width=${width} height=${height}`);
@@ -14084,5 +14089,5 @@ std_string_c_str (StdString * self)
   });
 })();
 /* LINGFANS_SCRIPT_ID: lyra_tips_f510s_hook */
-/* LINGFANS_RUNTIME_VERSION: opensource-lyra_tips_f510s_hook@06fd70287f89ffde */
+/* LINGFANS_RUNTIME_VERSION: opensource-lyra_tips_f510s_hook@19ba8a0bcdbc1c58 */
 /* LINGFANS_PLAN_BINDING: plan.lyra_tips_hook|runtime.lyra_tips_hook.e4e32826d4a495c2 */

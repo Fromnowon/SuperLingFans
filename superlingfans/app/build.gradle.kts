@@ -1,5 +1,6 @@
 import java.util.Properties
 import java.io.File
+import java.security.MessageDigest
 
 plugins {
     id("com.android.application")
@@ -14,7 +15,7 @@ versionPropertiesFile.inputStream().use(versionProperties::load)
 val superLingFansVersionName = versionProperties.getProperty("versionName", "").trim()
 val superLingFansVersionCode = versionProperties.getProperty("versionCode", "")
     .trim().toIntOrNull()
-if (!superLingFansVersionName.matches(Regex("^[0-9]+\\.[0-9]+\\.[0-9]+$"))
+if (!superLingFansVersionName.matches(Regex("^[0-9]+\\.[0-9]+\\.[0-9]+(?:\\([0-9A-Za-z.-]+\\))?$"))
     || superLingFansVersionCode == null || superLingFansVersionCode <= 0) {
     throw GradleException("SuperLingFans version registry is invalid")
 }
@@ -148,7 +149,7 @@ val verifyLocalHookAssets by tasks.registering {
                     continue
                 }
                 val bytes = file.readBytes()
-                val sha = java.security.MessageDigest.getInstance("SHA-256")
+                val sha = MessageDigest.getInstance("SHA-256")
                     .digest(bytes).joinToString("") { "%02x".format(it) }
                 val expectedBytes = (script["bytes"] as Number).toLong()
                 val expectedSha = script["sha256"] as String
