@@ -7,3 +7,6 @@ signing.properties
 *.jks
 *.keystore
 *.iml
+
+# 本机车机联调临时目录（截图/抓包/中间产物，最大 1.7G）
+vehicle-inspection/

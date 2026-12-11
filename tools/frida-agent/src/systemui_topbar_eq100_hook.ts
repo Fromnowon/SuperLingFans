@@ -68,14 +68,15 @@ const XG_BATTERY_TAL_CURR = 0x21605362;
 const XG_PERF_ODOMETER = 0x21605138;
 const PM_CHARGE_REMAIN_TIME = 0x21405083;
 const VEC_CHRGING_STATE = 0x21405178;
+// EQ100 车机实际暴露的属性（dumpsys car_service 实测）：
+//   电量 SOC：ENERGY_SOC_VALUE，Integer，单位 %
+//   功率：VEC_CURRENT_POWER，Float，单位 kW
+const EQ100_SOC = 0x21405018;
+const EQ100_POWER = 0x21605046;
 const METRIC_PROPERTY_IDS = [
-  XG_BATTERY_ENRG_AVAIL,
+  EQ100_SOC,
+  EQ100_POWER,
   XG_BATTERAY_VOLTAGE,
-  XG_BATTERY_EXT_VOL,
-  XG_BATTERY_TAL_CURR,
-  XG_PERF_ODOMETER,
-  PM_CHARGE_REMAIN_TIME,
-  VEC_CHRGING_STATE,
 ];
 const METRIC_TOKENS = [
   "metric_power",
@@ -116,7 +117,7 @@ const POPUP_LABELS: Record<string, string> = {
 };
 const METRIC_UNITS: Record<string, string> = {
   metric_power: "kW",
-  metric_energy: "kWh",
+  metric_energy: "%",
   [TOPBAR_TRIP_ENERGY_TOKEN]: "kWh",
   [TOPBAR_TRIP_AVERAGE_ENERGY_TOKEN]: "kWh/100km",
   [TOPBAR_DYNAMIC_RANGE_TOKEN]: "km",
@@ -149,6 +150,7 @@ let metricsDividerViews: Array<any> = [];
 let lastMetricsSignature = "";
 let metricsPositionText = "";
 let lastTripSummary = "";
+let lastTripError = "";
 let cachedPowerManager: any = null;
 const cachedCarPropertyValues = new Map<number, number>();
 const subscribedCarPropertyIds = new Set<number>();
@@ -321,10 +323,6 @@ function readV2Config(): boolean {
       activeConfigHash = topbarValueHash("off");
     } else {
       const config = parseTopbarConfig(line, CONFIG_ALLOWED_TOKENS);
-      if (!config.showDateWeekday
-          || config.hiddenElements.join(",") !== "hide_user_center,hide_message") {
-        throw new Error("fixed_f510c_config_mismatch");
-      }
       activeDisabled = false;
       activeConfig = config;
       activeMetricTokens = METRIC_TOKENS.filter(
@@ -581,15 +579,15 @@ function voltageMetricValue(): number {
 }
 
 function energyMetricValue(): number {
-  const energy = cachedCarProperty(XG_BATTERY_ENRG_AVAIL);
-  if (!(energy >= 0 && energy <= 300)) throw new Error("energy_invalid");
-  return energy;
+  const soc = cachedCarProperty(EQ100_SOC);
+  if (!(soc >= 0 && soc <= 100)) throw new Error("soc_invalid");
+  return soc;
 }
 
 function powerMetricValue(): number {
-  const extVoltage = cachedCarProperty(XG_BATTERY_EXT_VOL);
-  const totalCurrent = cachedCarProperty(XG_BATTERY_TAL_CURR);
-  return computeF510cPowerKilowatts(extVoltage, totalCurrent);
+  const power = cachedCarProperty(EQ100_POWER);
+  if (!(power >= -200 && power <= 500)) throw new Error("power_invalid");
+  return power;
 }
 
 function odometerMetricValue(): number {
@@ -606,30 +604,17 @@ function metricValuePlainText(token: string): MetricValueResult {
       return { text: powerMetricValue().toFixed(1), error: "" };
     }
     if (token === "metric_energy") {
-      return { text: energyMetricValue().toFixed(1), error: "" };
+      return { text: energyMetricValue().toFixed(0), error: "" };
     }
     if (token === "metric_voltage") {
       return { text: voltageMetricValue().toFixed(1), error: "" };
     }
+    if (token === TOPBAR_DYNAMIC_RANGE_TOKEN) {
+      return { text: "--.-", error: "dynamic_range_unsupported_eq100" };
+    }
     if (token === TRIP_METRIC_TOKEN || token === TOPBAR_TRIP_ENERGY_TOKEN
-        || token === TOPBAR_TRIP_AVERAGE_ENERGY_TOKEN
-        || token === TOPBAR_DYNAMIC_RANGE_TOKEN) {
-      const metrics = currentTripMetrics(
-        tripState, odometerMetricValue(), energyMetricValue());
-      if (token === TRIP_METRIC_TOKEN) {
-        return { text: Number.isFinite(metrics.distanceKm)
-          ? metrics.distanceKm.toFixed(1) : "--.-", error: "" };
-      }
-      if (token === TOPBAR_TRIP_ENERGY_TOKEN) {
-        return { text: Number.isFinite(metrics.energyKwh)
-          ? metrics.energyKwh.toFixed(1) : "--.-", error: "" };
-      }
-      if (token === TOPBAR_TRIP_AVERAGE_ENERGY_TOKEN) {
-        return { text: Number.isFinite(metrics.averageKwhPer100Km)
-          ? metrics.averageKwhPer100Km.toFixed(1) : "--.-", error: "" };
-      }
-      return { text: Number.isFinite(metrics.dynamicRangeKm)
-        ? metrics.dynamicRangeKm.toFixed(0) : "--", error: "" };
+        || token === TOPBAR_TRIP_AVERAGE_ENERGY_TOKEN) {
+      return { text: "--.-", error: "trip_unsupported_eq100" };
     }
     return { text: "--.-", error: "metric_token_invalid" };
   } catch (error) {
@@ -941,15 +926,7 @@ function updateMetrics(statusBar: any, timeView: any, iconPanel: any): void {
       tripState = loadTripState();
       tripStateInit(tripState);
     }
-    try {
-      const odometer = odometerMetricValue();
-      const availableEnergy = energyMetricValue();
-      tripTick(tripState, odometer, availableEnergy);
-      tripChargingTick(
-        tripState, odometer, availableEnergy, chargingSignal());
-    } catch (error) {
-      log(`trip_metrics_update_deferred error=${shortValue(error)}`);
-    }
+    // EQ100 车机无里程表(0x21605138)与能量(0x21605366)数据，行程统计无法计算，跳过。
     let changed = false;
     const plainTexts: Array<string> = [];
     const metricErrors: Array<string> = [];
@@ -1026,7 +1003,9 @@ function applyToStatusBar(statusBar: any, reason: string): boolean {
       const target = findByEntry(statusBar, entry);
       if (target === null) continue;
       const targetKey = `${entry}:${Number(target.hashCode())}`;
-      const shouldHide = !activeDisabled;
+      const token = entry === "usercenter_panel" ? "hide_user_center" : "hide_message";
+      const shouldHide = !activeDisabled && activeConfig !== null
+        && activeConfig.hiddenElements.includes(token);
       if (shouldHide) {
         if (!fixedHiddenOriginalVisibility.has(targetKey)) {
           fixedHiddenOriginalVisibility.set(targetKey, Number(target.getVisibility()));

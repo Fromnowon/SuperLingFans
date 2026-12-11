@@ -36,7 +36,9 @@ val releaseSigningAvailable = listOf(releaseStoreFile, releaseStorePassword,
 
 android {
     namespace = "com.zzh.superlingfans"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 0 }
+    }
     testBuildType = providers.gradleProperty("superLingFansTestBuildType")
         .orElse("debug").get()
 

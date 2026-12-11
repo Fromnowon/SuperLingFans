@@ -8,15 +8,15 @@ const PROP_PID = "debug.lf.sgmw_navi_fullscreen_eq100_pid";
 const PROP_VERSION = "debug.lf.sgmw_navi_fullscreen_eq100_version";
 const PROP_PATCHED = "debug.lf.sgmw_navi_fullscreen_eq100_patched";
 const PROP_PROFILE = "debug.lf.sgmw_navi_fullscreen_eq100_profile";
+// EQ100 底部原车底栏高度（1080 - mStable高度978），用于扣除地图绘制区，消除底部白边。
+const BOTTOM_BAR_FALLBACK_PX = 102;
 
 const HIDE_IDS = [
-  "siv_dock_bar",
-  "siv_map_up_bg",
-  "siv_map_down_bg",
-  "siv_map_dock_bg",
-  "top_shadow",
-  "top_shadow2",
-  "bottom_shadow",
+  // EQ100 psmap 实际遮挡地图的顶栏与左侧条（原 siv_dock_bar/siv_map_up_bg 等
+  // 在该车型已改名，dump 实际界面后校准）。
+  "main_title_bar",
+  "main_title_bar_main",
+  "multi_screen_left_view",
 ];
 
 const SHIFT_IDS: Record<string, [number, number]> = {
@@ -40,6 +40,12 @@ let psmap24Cache: boolean | null = null;
 
 function log(message: string): void {
   console.log(`${TAG} ${message}`);
+  try {
+    const Log = Java.use("android.util.Log");
+    Log.i("LINGFANS_SGMW_NAVI_FULLSCREEN_EQ100", message);
+  } catch {
+    // Java 不可用或 Log 类未加载时忽略，仍保留 console.log。
+  }
 }
 
 function safeString(value: unknown): string {
@@ -208,28 +214,62 @@ function patchView(view: any, reason: string): void {
 }
 
 function resolveVisibleMapMetrics(): { width: number; height: number } | null {
+  // 直接用 Display.getSize()：不依赖 currentApplication，在地图进程里更可靠。
   try {
-    const app = Java.use("android.app.ActivityThread").currentApplication();
+    const ActivityThread = Java.use("android.app.ActivityThread");
+    const app = ActivityThread.currentApplication();
     if (app === null) {
+      log("resolve_metrics_skip reason=no_application");
       return null;
     }
     const windowService = app.getSystemService("window");
     if (windowService === null) {
+      log("resolve_metrics_skip reason=no_window_service");
       return null;
     }
     const DisplayMetrics = Java.use("android.util.DisplayMetrics");
     const metrics = DisplayMetrics.$new();
-    windowService.getDefaultDisplay().getMetrics(metrics);
+    const display = windowService.getDefaultDisplay();
+    display.getMetrics(metrics);
     const width = Number(metrics.widthPixels.value);
-    const height = Number(metrics.heightPixels.value);
-    if (width <= 0 || height <= 0) {
+    const rawHeight = Number(metrics.heightPixels.value);
+    if (width <= 0 || rawHeight <= 0) {
+      log(`resolve_metrics_skip reason=invalid_size w=${width} h=${rawHeight}`);
       return null;
     }
+    // getMetrics() 返回整屏高度（含底部原车底栏 102px），
+    // 直接用会让地图绘制区压到底栏下方、露出白边。这里扣除底栏高度。
+    const bottomBar = resolveBottomSystemBarHeight(app);
+    const height = rawHeight > bottomBar ? rawHeight - bottomBar : rawHeight;
+    log(`resolve_metrics width=${width} rawHeight=${rawHeight} bottomBar=${bottomBar} final=${height}`);
     return { width, height };
   } catch (error) {
     log(`resolve_visible_screen_metrics_failed error=${error}`);
     return null;
   }
+}
+
+/** 读取底部系统栏（原车底栏）高度：优先取资源，取不到用 EQ100 实测常量。 */
+function resolveBottomSystemBarHeight(app: any): number {
+  try {
+    const resources = app.getResources();
+    const resId = Number(resources.getIdentifier(
+      "navigation_bar_height", "dimen", "android"));
+    if (resId > 0) {
+      const px = Number(resources.getDimensionPixelSize(resId));
+      if (px > 0) {
+        log(`bottom_system_bar_height source=navigation_bar_height px=${px}`);
+        return px;
+      }
+    }
+    log(`bottom_system_bar_resource_missing resId=${resId}`);
+  } catch (error) {
+    log(`bottom_system_bar_lookup_failed error=${error}`);
+  }
+  // EQ100 实测：dumpsys window displays -> mStable=[0,0][1920,978]，
+  // 即底栏高度 = 1080 - 978 = 102px。资源读取失败时用该常量兜底。
+  log(`bottom_system_bar_height source=fallback_constant px=${BOTTOM_BAR_FALLBACK_PX}`);
+  return BOTTOM_BAR_FALLBACK_PX;
 }
 
 function scanAndPatch(reason: string): number {
@@ -296,12 +336,10 @@ function hookMapLeftTop(): void {
   try {
     const MapView = Java.use("com.autonavi.gbl.map.MapView");
     const original = MapView.setMapLeftTop.overload("int", "int");
-    original.implementation = function (left: number, top: number): void {
-      const metrics = resolveVisibleMapMetrics();
-      const patchedLeft = metrics !== null ? Math.floor(metrics.width / 2) : 960;
-      const patchedTop = metrics !== null ? Math.floor(metrics.height / 2) : 540;
-      log(`setMapLeftTop original=${left},${top} patched=${patchedLeft},${patchedTop}`);
-      return original.call(this, patchedLeft, patchedTop);
+    original.implementation = function (left: number, top: number): number {
+      // 铺满全屏：地图渲染区域从左上角 (0,0) 开始，不再避让左侧栏。
+      log(`setMapLeftTop original=${left},${top} patched=0,0`);
+      return original.call(this, 0, 0);
     };
     log("hook_setMapLeftTop_installed");
   } catch (error) {
@@ -309,24 +347,34 @@ function hookMapLeftTop(): void {
   }
 }
 
-function hookMapScreenParams(): void {
+function hookMapViewPort(): void {
   try {
     const MapView = Java.use("com.autonavi.gbl.map.MapView");
-    if (MapView.setMapScreenParams === undefined) {
-      log("hook_setMapScreenParams_unavailable");
-      return;
-    }
-    const original = MapView.setMapScreenParams.overload("int", "int", "int", "int");
-    original.implementation = function (left: number, top: number, width: number, height: number): void {
-      const metrics = resolveVisibleMapMetrics();
-      const patchedWidth = metrics !== null ? metrics.width : 1920;
-      const patchedHeight = metrics !== null ? metrics.height : 1080;
-      log(`setMapScreenParams original=${left},${top},${width},${height} patched=0,0,${patchedWidth},${patchedHeight}`);
-      return original.call(this, 0, 0, patchedWidth, patchedHeight);
+    const Param = Java.use("com.autonavi.gbl.map.model.MapViewPortParam");
+    const original = MapView.setMapviewPort.overload(
+      "com.autonavi.gbl.map.model.MapViewPortParam");
+    original.implementation = function (param: any): number {
+      try {
+        // EQ100 实测：mBounds=1920x1080，mAppBounds=1920x978，
+        // 而画中画卡片实际可见底边约在 y=956（978 再减去卡片内边距）。
+        // 地图绘制区取 956，正好贴住卡片底边，实测无白边。
+        const w = 1920;
+        const h = 956;
+        param.x.value = 0;
+        param.y.value = 0;
+        param.width.value = w;
+        param.height.value = h;
+        param.screenWidth.value = w;
+        param.screenHeight.value = h;
+        log(`setMapviewPort patched=0,0,${w},${h}`);
+      } catch (error) {
+        log(`setMapviewPort_patch_failed error=${error}`);
+      }
+      return original.call(this, param);
     };
-    log("hook_setMapScreenParams_installed");
+    log("hook_setMapviewPort_installed");
   } catch (error) {
-    log(`hook_setMapScreenParams_failed error=${error}`);
+    log(`hook_setMapviewPort_failed error=${error}`);
   }
 }
 
@@ -346,7 +394,7 @@ function main(): void {
     hookSetVisibility();
     hookLayout();
     hookMapLeftTop();
-    hookMapScreenParams();
+    hookMapViewPort();
     let done = false;
     Java.scheduleOnMainThread(() => {
       try {

@@ -960,18 +960,6 @@
       ]
     },
     {
-      "id": "sgmw_inneravm_speed_unlock_eq100_hook",
-      "source": "tools/frida-agent/src/sgmw_inneravm_speed_unlock_eq100_hook.ts",
-      "kind": "cloud_hook",
-      "output": "tools/superlingfans-release/staging/plugins/sgmw_inneravm_speed_unlock_eq100_hook.sl",
-      "compileOptions": [
-        "-S",
-        "-c",
-        "-B",
-        "iife"
-      ]
-    },
-    {
       "id": "voice_navi_redirect_eq100_hook",
       "source": "tools/frida-agent/src/voice_navi_redirect_eq100_hook.ts",
       "kind": "cloud_hook",

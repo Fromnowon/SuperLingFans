@@ -161,7 +161,8 @@ public final class NativeUiHostController {
                 List<JSONObject> next = new ArrayList<>();
                 for (int i = 0; i < catalog.length(); i++) {
                     JSONObject f = catalog.optJSONObject(i);
-                    if (f != null && (f.optBoolean("supported") || BuildConfig.DEBUG)) next.add(f);
+                    // 只展示本车真正支持的插件；不支持的直接隐藏，避免用户开启后无效。
+                    if (f != null && f.optBoolean("supported")) next.add(f);
                 }
                 features = next;
                 String signature = nextState + catalog.toString() + activeMutation;
