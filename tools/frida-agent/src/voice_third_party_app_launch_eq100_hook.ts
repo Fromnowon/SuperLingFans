@@ -25,6 +25,12 @@ type LaunchableApp = {
 
 function log(message: string): void {
   console.log(`${TAG} ${message}`);
+  try {
+    const Log = Java.use("android.util.Log");
+    Log.i("LINGFANS_VOICE_APP_LAUNCH", message);
+  } catch {
+    // Java 不可用或 Log 类未加载时忽略，仍保留 console.log。
+  }
 }
 
 function normalizeName(value: string): string {
@@ -306,12 +312,12 @@ function launchApp(app: LaunchableApp, reason: string): boolean {
   try {
     const context = getContext();
     const packageManager = context.getPackageManager();
-    const launchIntent = packageManager.getLaunchIntentForPackage(app.packageName);
-    if (launchIntent === null) {
-      log(`launch_failed_no_intent reason=${reason} label="${app.label}" package=${app.packageName}`);
-      return false;
-    }
-    launchIntent.addFlags(0x10000000);
+    const Intent = Java.use("android.content.Intent");
+    const ComponentName = Java.use("android.content.ComponentName");
+    const launchIntent = Intent.$new("android.intent.action.MAIN");
+    launchIntent.setComponent(ComponentName.$new(app.packageName, app.className));
+    launchIntent.addCategory("android.intent.category.LAUNCHER");
+    launchIntent.addFlags(0x10000000 | 0x20000000 | 0x20);
     launchIntent.putExtra("from", "voiceEngine");
     context.startActivity(launchIntent);
     log(`launch_success reason=${reason} label="${app.label}" package=${app.packageName} intent=${describeIntent(launchIntent)}`);
@@ -398,6 +404,97 @@ function hookSettingDispatch(apps: LaunchableApp[]): void {
   log("hooked AiSpeechDispatchSetting.nluJson/localNluJson");
 }
 
+/**
+ * 判断一条 NLU 结果是否属于「打开某个应用」的意图。
+ * 原厂对名单外应用没有分支（表现为「语音回好的但不启动」），
+ * 这里识别后由插件接管启动。
+ */
+function isOpenAppIntent(intentName: string, input: string): boolean {
+  const text = `${intentName} ${input}`;
+  if (!/(打开|启动|进入|运行)/.test(text)) return false;
+  // 排除车控/导航/媒体等原厂已能处理的意图，避免误接管。
+  if (/(导航|空调|车窗|车门|座椅|音量|收音机|蓝牙|电话|设置|壁纸|主题|天气)/.test(intentName)) {
+    return false;
+  }
+  return stripOpenVerb(input).length > 0;
+}
+
+/**
+ * 原厂所有应用启动最终都会走 SceneDispatch.openApp(Intent)（public static），
+ * 这里只做观测：记录每次应用启动的组件与来源，用于定位「语音说打开 XX 但没启动」
+ * 是卡在意图匹配还是启动环节。
+ */
+function hookSceneDispatchOpenApp(): void {
+  try {
+    const SceneDispatch = Java.use("com.desay_svautomotive.voice_engine.scenehandle.SceneDispatch");
+    const openApp = SceneDispatch.openApp.overload("android.content.Intent");
+    openApp.implementation = function (intent: any): void {
+      try {
+        const component = intent === null ? null : intent.getComponent();
+        const pkg = component === null ? "" : String(component.getPackageName());
+        const cls = component === null ? "" : String(component.getClassName());
+        const from = safeString(() => String(intent.getStringExtra("from")));
+        log(`scene_open_app package=${pkg} class=${cls} from=${from}`
+          + ` action=${safeString(() => String(intent.getAction()))}`);
+      } catch (error) {
+        log(`scene_open_app_inspect_failed error=${error}`);
+      }
+      return openApp.call(this, intent);
+    };
+    log("hooked SceneDispatch.openApp");
+  } catch (error) {
+    log(`hook_scene_open_app_failed error=${error}`);
+  }
+}
+
+/**
+ * 意图分发总入口：SceneDispatch$10.run() 持有原始 NLU JSON（val$sJson）。
+ * 在这里读出「技能名 / 意图名 / 用户原话」，用于确认「打开哔哩哔哩」实际走了
+ * 哪个意图；同时当意图属于「打开应用」类而原厂无对应分支时，直接接管启动。
+ */
+function hookDispatchEntry(apps: LaunchableApp[]): void {
+  try {
+    const DispatchRunnable = Java.use(
+      "com.desay_svautomotive.voice_engine.scenehandle.SceneDispatch$10");
+    const run = DispatchRunnable.run.overload();
+    run.implementation = function (): void {
+      try {
+        const rawJson = String(this.val$sJson.value);
+        if (rawJson.length > 0) {
+          const JSONObject = Java.use("org.json.JSONObject");
+          const root = JSONObject.$new(rawJson);
+          const dm = root.optJSONObject("dm");
+          const intentName = dm === null ? "" : String(dm.optString("intentName", ""));
+          const input = dm === null ? "" : String(dm.optString("input", ""));
+          const skill = String(root.optString("skill", ""));
+          if (intentName.length > 0 || input.length > 0) {
+            log(`dispatch_intent skill="${skill}" intent="${intentName}" input="${input}"`);
+            if (isPatchEnabled() && isOpenAppIntent(intentName, input)) {
+              const requested = stripOpenVerb(input);
+              const app = resolveRequestedApp(requested, apps);
+              if (app !== null) {
+                log(`dispatch_takeover intent="${intentName}" input="${input}"`
+                  + ` -> ${app.packageName}/${app.className}`);
+                if (launchApp(app, "dispatch_takeover")) {
+                  return; // 已接管，跳过原厂分发（原厂对该意图无处理）
+                }
+              } else {
+                log(`dispatch_takeover_miss input="${input}"`);
+              }
+            }
+          }
+        }
+      } catch (error) {
+        log(`dispatch_intent_inspect_failed error=${error}`);
+      }
+      return run.call(this);
+    };
+    log("hooked SceneDispatch$10.run");
+  } catch (error) {
+    log(`hook_dispatch_entry_failed error=${error}`);
+  }
+}
+
 Java.perform(() => {
   try {
     log(`java_available android=${Java.androidVersion} pid=${Process.id} arch=${Process.arch}`);
@@ -411,6 +508,8 @@ Java.perform(() => {
     const apps = buildLaunchableApps();
     hookVrMediaControl(apps);
     hookSettingDispatch(apps);
+    hookSceneDispatchOpenApp();
+    hookDispatchEntry(apps);
     markInstalled();
     log(`hooks_installed version=${HOOK_VERSION} enabled=${isPatchEnabled()}`);
   } catch (error) {

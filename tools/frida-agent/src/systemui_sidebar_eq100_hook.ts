@@ -78,6 +78,8 @@ let mainHandler: any = null;
 let mainRoot: any = null;
 let mainContainer: any = null;
 let applying = false;
+// 记录当前 applyConfig 执行到的阶段，用于失败时定位问题。
+let applyStage = "";
 let applied = false;
 let retryAfter = 0;
 let configReceiver: any = null;
@@ -90,6 +92,12 @@ const appliedActions = new Map<string, string>();
 
 function log(message: string): void {
   console.log(`${TAG} ${message}`);
+  try {
+    const Log = Java.use("android.util.Log");
+    Log.i("LINGFANS_SYSTEMUI_SIDEBAR_EQ100", message);
+  } catch {
+    // Java 不可用或 Log 类未加载时忽略，仍保留 console.log。
+  }
 }
 
 function safeString(value: unknown): string {
@@ -277,12 +285,14 @@ function snapshotBuiltin(id: string, root: any): Snapshot | null {
     const parent = Java.cast(image.getParent(), ViewGroup);
     return {
       id,
-      panel: Java.retain(image),
+      // EQ100 侧栏每个 dock 图标外有一层 panel(FrameLayout) 包装，panel 应指向该
+      // FrameLayout，公共父容器才是 LinearLayoutCompat；否则父容器一致性校验必然失败。
+      panel: Java.retain(parent),
       panelIndex: Number(parent.indexOfChild(image)),
-      panelVisibility: Number(image.getVisibility()),
-      panelLayoutParams: Java.retain(image.getLayoutParams()),
-      panelClickListener: readClickListener(image),
-      panelClickable: Boolean(image.isClickable()),
+      panelVisibility: Number(parent.getVisibility()),
+      panelLayoutParams: Java.retain(parent.getLayoutParams()),
+      panelClickListener: readClickListener(parent),
+      panelClickable: Boolean(parent.isClickable()),
       image: Java.retain(image),
       imageVisibility: Number(image.getVisibility()),
       imageLayoutParams: Java.retain(image.getLayoutParams()),
@@ -409,23 +419,43 @@ function setItemIcon(image: any, item: F510cSidebarItem): boolean {
 function customPanel(item: F510cSidebarItem): any {
   const existing = customPanels.get(item.id);
   if (existing !== undefined) return existing;
+  // EQ100 侧栏 panel 为 FrameLayout 包装层，自定义面板同样创建 FrameLayout 内含 ImageView。
+  const panel = FrameLayout.$new(contextRef);
   const image = ImageView.$new(contextRef);
-  const StringClass = Java.use("java.lang.String");
-  image.setTag(StringClass.$new(`${CUSTOM_TAG_PREFIX}${item.id}`));
+  // 注意：FrameLayout 是 Java.use 的包装对象，其 .LayoutParams 属性为 undefined，
+  // 必须用完整内部类名 "android.widget.FrameLayout$LayoutParams"，否则 $new 会抛
+  // 「cannot read property '$new' of undefined」，导致自定义项（含添加应用）全部失败。
+  const FrameLayoutParams = Java.use("android.widget.FrameLayout$LayoutParams");
+  panel.addView(image, FrameLayoutParams.$new(-1, -1));
+  const tag = Java.use("java.lang.String").$new(`${CUSTOM_TAG_PREFIX}${item.id}`);
+  panel.setTag(tag);
+  image.setTag(tag);
   image.setId(View.generateViewId());
-  customPanels.set(item.id, Java.retain(image));
-  return image;
+  customPanels.set(item.id, Java.retain(panel));
+  return panel;
 }
 
 function itemId(panel: any): string {
   const tag = safeString(panel.getTag());
   if (tag.startsWith(CUSTOM_TAG_PREFIX)) return tag.slice(CUSTOM_TAG_PREFIX.length);
-  return resourceEntry(panel);
+  const entry = resourceEntry(panel);
+  // EQ100 面板为 FrameLayout，资源名带 _panel 后缀（如 dock_search_panel）。
+  return entry.endsWith("_panel") ? entry.slice(0, -"_panel".length) : entry;
 }
 
 function panelImage(panel: any, item: F510cSidebarItem): any | null {
   try {
-    return Java.cast(panel, ImageView);
+    // EQ100 侧栏 panel 是 FrameLayout 包装层，图标是其内部 ImageView 子视图。
+    const group = Java.cast(panel, ViewGroup);
+    const count = Number(group.getChildCount());
+    for (let index = 0; index < count; index += 1) {
+      try {
+        return Java.cast(group.getChildAt(index), ImageView);
+      } catch {
+        // 非 ImageView 子视图继续查找。
+      }
+    }
+    return null;
   } catch {
     return null;
   }
@@ -434,6 +464,62 @@ function panelImage(panel: any, item: F510cSidebarItem): any | null {
 function panelFor(item: F510cSidebarItem): any {
   const snapshot = snapshots.get(item.id);
   return snapshot === undefined ? customPanel(item) : snapshot.panel;
+}
+
+/**
+ * 构建侧栏 panel 的 LayoutParams。
+ * 正常路径用 ConstraintLayout$LayoutParams；该类不可用时（部分车机侧栏插件
+ * 未打包 AndroidX），退化为 LinearLayout$LayoutParams，保证自定义项仍能加入。
+ */
+function buildPanelParams(panel: any, size: number): any {
+  if (ConstraintLayoutParams !== null && ConstraintLayoutParams !== undefined) {
+    try {
+      return ConstraintLayoutParams.$new(size, size);
+    } catch (error) {
+      log(`constraint_params_new_failed error=${shortValue(error)}`);
+    }
+  }
+  // 降级：按父容器类型选择 LayoutParams，保证 addView 能通过类型检查。
+  try {
+    const parent = panel.getParent();
+    if (parent !== null) {
+      const parentClass = String(parent.getClass().getName());
+      if (parentClass.indexOf("LinearLayout") >= 0) {
+        return Java.use("android.widget.LinearLayout$LayoutParams").$new(size, size);
+      }
+      if (parentClass.indexOf("ConstraintLayout") >= 0) {
+        // 父容器是 ConstraintLayout 但类不可用：遍历父容器已加载的 LayoutParams 类型。
+        const fromParent = parent.generateDefaultLayoutParams();
+        if (fromParent !== null) {
+          return fromParent;
+        }
+      }
+    }
+  } catch (error) {
+    log(`panel_params_fallback_probe_failed error=${shortValue(error)}`);
+  }
+  return Java.use("android.widget.FrameLayout$LayoutParams").$new(size, size);
+}
+
+/**
+ * 设置 panel 的约束/边距。ConstraintLayout$LayoutParams 用约束属性，
+ * 其它类型只能用 topMargin，需做可用性判断，避免读写不存在的字段。
+ */
+function applyPanelConstraints(params: any, previous: any, spacing: number): void {
+  try {
+    if (params.leftToLeft !== undefined) {
+      params.leftToLeft.value = 0;
+      params.rightToRight.value = 0;
+      if (previous === null) {
+        params.topToTop.value = 0;
+      } else {
+        params.topToBottom.value = Number(previous.getId());
+      }
+    }
+    params.topMargin.value = previous === null ? 0 : spacing;
+  } catch (error) {
+    log(`panel_constraints_failed error=${shortValue(error)}`);
+  }
 }
 
 function iconSize(items: F510cSidebarItem[]): number {
@@ -470,12 +556,11 @@ function applyItems(items: F510cSidebarItem[]): boolean {
     const image = panelImage(panel, item);
     if (image === null) return false;
     const snapshot = snapshots.get(item.id);
-    const panelParams = ConstraintLayoutParams.$new(size, size);
-    panelParams.leftToLeft.value = 0;
-    panelParams.rightToRight.value = 0;
-    if (previous === null) panelParams.topToTop.value = 0;
-    else panelParams.topToBottom.value = Number(previous.getId());
-    panelParams.topMargin.value = previous === null ? 0 : spacing;
+    // 优先用 ConstraintLayout.LayoutParams（侧栏容器是 ConstraintLayout）；
+    // 若该 AndroidX 类在车机上不可用，降级为原车 panel 自身的 LayoutParams 类型，
+    // 避免 $new 抛错导致整个自定义配置无法应用。
+    const panelParams = buildPanelParams(panel, size);
+    applyPanelConstraints(panelParams, previous, spacing);
     panel.setLayoutParams(panelParams);
     panel.setVisibility(item.visible ? View.VISIBLE.value : View.GONE.value);
     if (snapshot !== undefined && snapshot.imageBackground !== null) {
@@ -621,6 +706,7 @@ function applyConfig(reason: string, expectedHash = ""): void {
       markState("waiting", "sidebar_root_missing");
       return;
     }
+    applyStage = "read_config";
     const raw = readConfigText();
     const canonical = canonicalF510cSidebarConfig(raw);
     const parsed = parseF510cSidebarConfig(raw) as F510cSidebarConfig | null;
@@ -630,7 +716,9 @@ function applyConfig(reason: string, expectedHash = ""): void {
     appliedItems.clear();
     appliedActions.clear();
     for (const item of parsed.items) appliedItems.set(item.id, item);
+    applyStage = "apply_items";
     if (!applyItems(parsed.items)) throw new Error("sidebar_apply_rejected");
+    applyStage = "summary";
     const summary = f510cSidebarConfigSummary(parsed)!;
     applied = true;
     retryAfter = 0;
@@ -641,6 +729,7 @@ function applyConfig(reason: string, expectedHash = ""): void {
     markState("installed");
     log(`apply_complete reason=${reason} hash=${actualHash} items=${summary.total}`
       + ` visible=${summary.visible} custom=${summary.custom}`);
+    applyStage = "register_verify";
     const VerifyRunnable = Java.registerClass({
       name: `com.lingfans.frida.SidebarF510cVerify_${Process.id}_${Date.now()}`,
       implements: [Java.use("java.lang.Runnable")],
@@ -651,7 +740,15 @@ function applyConfig(reason: string, expectedHash = ""): void {
     if (applied) restoreOriginal();
     retryAfter = Date.now() + 3000;
     markState("error", shortValue(error));
-    log(`apply_failed reason=${reason} error=${shortValue(error)}`);
+    // 附带栈信息，便于定位是哪个 Java 类未加载导致 $new 失败。
+    let stack = "";
+    try {
+      stack = String((error as any)?.stack ?? "").split("\n").slice(0, 4).join(" | ");
+    } catch {
+      stack = "";
+    }
+    log(`apply_failed reason=${reason} error=${shortValue(error)}`
+      + ` stage=${applyStage} stack=${stack}`);
   } finally {
     applying = false;
   }
@@ -784,9 +881,24 @@ if (!Java.available) {
       JavaString = Java.use("java.lang.String");
       pluginFactory = locatePluginFactory();
       SidebarManager = pluginFactory.use(SIDEBAR_CLASS);
-      ConstraintLayoutParams = pluginFactory.use(
-        "androidx.constraintlayout.widget.ConstraintLayout$LayoutParams",
-      );
+      // AndroidX 的 ConstraintLayout$LayoutParams 在部分车机的侧栏插件里并不存在，
+      // pluginFactory.use 会返回 null/undefined，后续 $new 就会抛
+      // 「cannot read property '$new' of undefined」，导致自定义项完全无法添加。
+      // 这里做可用性校验，取不到就降级用 FrameLayout$LayoutParams。
+      try {
+        const candidate = pluginFactory.use(
+          "androidx.constraintlayout.widget.ConstraintLayout$LayoutParams",
+        );
+        ConstraintLayoutParams = candidate !== null && candidate !== undefined
+          && (candidate as any).$new !== undefined
+          ? candidate
+          : null;
+      } catch {
+        ConstraintLayoutParams = null;
+      }
+      if (ConstraintLayoutParams === null) {
+        log("constraint_layout_params_unavailable fallback=FrameLayout$LayoutParams");
+      }
       manager = SidebarManager.getInstance();
       contextRef = Java.retain(manager.getContext());
       packageManager = Java.retain(contextRef.getPackageManager());

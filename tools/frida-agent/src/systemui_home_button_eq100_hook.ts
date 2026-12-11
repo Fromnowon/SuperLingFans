@@ -687,6 +687,20 @@ function matchesStandaloneAddCandidate(view: any): boolean {
   return rootView !== null && looksLikeStandaloneHomeRootTree(rootView);
 }
 
+/** 判断视图是否仍可见（未被 GONE/INVISIBLE 且透明度为 0）。 */
+function isViewVisible(view: any): boolean {
+  return withJava(() => {
+    const View = Java.use("android.view.View");
+    const GONE = Number(View.GONE.value);
+    const INVISIBLE = Number(View.INVISIBLE.value);
+    const visibility = Number(view.getVisibility());
+    if (visibility === GONE || visibility === INVISIBLE) {
+      return false;
+    }
+    return Number(view.getAlpha()) > 0.01;
+  }) ?? false;
+}
+
 function isStandaloneDuplicateAddError(error: unknown, view: any): boolean {
   if (!matchesStandaloneAddCandidate(view)) {
     return false;
@@ -1163,18 +1177,50 @@ function compactLeadingButtons(navBarView: any): { compacted: boolean; count: nu
     { suffix: "dock_autohold", label: "dock_autohold" },
     { suffix: "dock_rear_mirror_adjust", label: "dock_rear_mirror_adjust" },
   ];
-  let nextLeft = metrics.leftMargin + metrics.width + COMPACT_CLUSTER_GAP;
-  let movedCount = 0;
+  // 先解析全部按钮视图：只有三个都能找到时才执行压缩。
+  // 只移动部分会让剩余按钮被主页键覆盖（表现为底栏少按钮），故必须全有或全不动。
+  const resolved: Array<{view: any; label: string}> = [];
+  const missing: string[] = [];
   for (let index = 0; index < buttons.length; index += 1) {
     const entry = buttons[index];
     const view = findViewBySuffix(navBarView, entry.suffix);
-    if (view !== null && moveViewToLeft(view, nextLeft, entry.label)) {
+    if (view === null) {
+      missing.push(entry.label);
+    } else {
+      resolved.push({view, label: entry.label});
+    }
+  }
+  if (missing.length > 0) {
+    log(`compact_skipped_reason=missing_buttons missing=${missing.join(",")}`
+      + ` found=${resolved.length}/${buttons.length}`);
+    return {compacted: false, count: 0, expected: buttons.length};
+  }
+  let nextLeft = metrics.leftMargin + metrics.width + COMPACT_CLUSTER_GAP;
+  let movedCount = 0;
+  for (let index = 0; index < resolved.length; index += 1) {
+    const entry = resolved[index];
+    if (moveViewToLeft(entry.view, nextLeft, entry.label)) {
       movedCount += 1;
     }
     nextLeft += metrics.width + COMPACT_CLUSTER_GAP;
   }
+  // 若中途有移动失败，回滚已移动的按钮，保持原布局不被破坏。
+  if (movedCount !== resolved.length) {
+    log(`compact_rollback moved=${movedCount}/${resolved.length}`
+      + ` reason=partial_move_failed`);
+    for (let index = 0; index < resolved.length; index += 1) {
+      try {
+        resolved[index].view.setTranslationX(0);
+        resolved[index].view.requestLayout();
+        resolved[index].view.invalidate();
+      } catch (error) {
+        log(`compact_rollback_failed label=${resolved[index].label} error=${error}`);
+      }
+    }
+    return {compacted: false, count: 0, expected: buttons.length};
+  }
   return {
-    compacted: movedCount === buttons.length,
+    compacted: true,
     count: movedCount,
     expected: buttons.length,
   };
@@ -1643,8 +1689,11 @@ function suppressStandaloneHomeRoot(entry: StandaloneRootEntry, reason: string):
   }
   withJava(() => rootView.requestLayout());
   withJava(() => rootView.invalidate());
-  withJava(() => WindowManagerGlobal.getInstance().removeView(rootView, false));
-  const removed = !isWindowRootPresent(rootView);
+  // 注意：这里不能调用 WindowManagerGlobal.removeView。
+  // 该 rootView 是包含多个控件的系统窗口，移除它会连带干掉底栏其它按钮
+  // （用户反馈「底部按钮少了一些」）。改为仅隐藏自身视图，
+  // 通过 GONE + alpha=0 + 不可点击，已足够让独立主页入口不显示。
+  const removed = !isWindowRootPresent(rootView) || !isViewVisible(rootView);
   if (!removed) {
     log(
       `standalone_root_suppress_incomplete reason=${reason} root="${entry.name}" ` +
@@ -2089,7 +2138,10 @@ function resolveSourceHomeForPatch(reason: string): any | null {
 }
 
 function applyLightPatch(navBarView: any, reason: string): { button: any | null; sourceHome: any | null } {
-  compactLeadingButtons(navBarView);
+  // 移动原车左侧按钮（大灯/自动驻车/后视镜）会破坏原厂布局：
+  // 实测 2/3 移动后失败并回滚，导致自动驻车与后视镜调节重叠、缺失。
+  // 因此完全不改动原车按钮位置，主页键放到原车按钮群右侧的空位。
+  restoreLeadingButtons(navBarView);
   const sourceHome = resolveSourceHomeForPatch(reason);
   const button = ensureExistingButton(navBarView);
   if (button !== null) {
@@ -2099,6 +2151,29 @@ function applyLightPatch(navBarView: any, reason: string): { button: any | null;
     button,
     sourceHome,
   };
+}
+
+/**
+ * 把原车左侧按钮的位移彻底归零。
+ * 旧版本压缩逻辑会给这些按钮设置 translationX，即使回滚失败也会残留，
+ * 表现为「自动驻车显示一半、后视镜调节不见了」。这里每次补丁都强制复位。
+ */
+function restoreLeadingButtons(navBarView: any): void {
+  const suffixes = ["dock_headlight", "dock_autohold", "dock_rear_mirror_adjust"];
+  for (let index = 0; index < suffixes.length; index += 1) {
+    const view = findViewBySuffix(navBarView, suffixes[index]);
+    if (view === null) continue;
+    try {
+      if (Math.abs(Number(view.getTranslationX())) > 0.5) {
+        view.setTranslationX(0);
+        view.requestLayout();
+        view.invalidate();
+        log(`leading_button_restored name=${suffixes[index]}`);
+      }
+    } catch (error) {
+      log(`leading_button_restore_failed name=${suffixes[index]} error=${error}`);
+    }
+  }
 }
 
 function patchUi(reason: string, requestedMode: PatchModeValue): void {
@@ -2153,7 +2228,8 @@ function patchUi(reason: string, requestedMode: PatchModeValue): void {
       if (mode === PatchMode.FULL) {
         const fitResult = fitSidebarAboveNavigationBar(reason);
         layoutUpdated = fitResult.layoutUpdated;
-        compactLeadingButtons(navBarView);
+        // 不改动原车按钮位置（详见 restoreLeadingButtons 说明）。
+        restoreLeadingButtons(navBarView);
         sourceHome = resolveSourceHomeForPatch(reason);
         const buttonResult = ensureInjectedButton(navBarView, sourceHome, reason);
         button = buttonResult.button;

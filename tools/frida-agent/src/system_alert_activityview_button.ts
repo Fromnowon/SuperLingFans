@@ -4,6 +4,9 @@ const LAUNCH_BUTTON_SIZE = 72;
 const LAUNCH_BUTTON_RIGHT_MARGIN = 220;
 const LAUNCH_BUTTON_SAFE_LEFT = 88;
 const LAUNCH_BUTTON_SAFE_BOTTOM = 90;
+const PREFS_NAME = "lingfans_activityview_overlay";
+const PREF_LAUNCH_BUTTON_X = "launch_button_x";
+const PREF_LAUNCH_BUTTON_Y = "launch_button_y";
 const LONG_PRESS_TIMEOUT_MS = 500;
 const TOUCH_SLOP = 12;
 const TYPE_APPLICATION_OVERLAY = 2038;
@@ -27,6 +30,40 @@ export interface LaunchButtonView {
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.max(minimum, Math.min(value, maximum));
+}
+
+function restoreButtonPosition(
+  context: any,
+  log: (message: string) => void,
+): { x: number; y: number } | null {
+  try {
+    const preferences = context.getSharedPreferences(PREFS_NAME, 0);
+    const x = Number(preferences.getInt(PREF_LAUNCH_BUTTON_X, -1));
+    const y = Number(preferences.getInt(PREF_LAUNCH_BUTTON_Y, -1));
+    if (x < 0 || y < 0) return null;
+    log(`launch_button_position_restored x=${x} y=${y}`);
+    return { x, y };
+  } catch (error) {
+    log(`launch_button_position_restore_failed error=${error}`);
+    return null;
+  }
+}
+
+function persistButtonPosition(
+  context: any,
+  x: number,
+  y: number,
+  log: (message: string) => void,
+): void {
+  try {
+    context.getSharedPreferences(PREFS_NAME, 0).edit()
+      .putInt(PREF_LAUNCH_BUTTON_X, x)
+      .putInt(PREF_LAUNCH_BUTTON_Y, y)
+      .apply();
+    log(`launch_button_position_persisted x=${x} y=${y}`);
+  } catch (error) {
+    log(`launch_button_position_persist_failed error=${error}`);
+  }
 }
 
 interface LaunchButtonPalette {
@@ -195,12 +232,19 @@ export function createLaunchButton(
     PixelFormat.TRANSLUCENT.value,
   );
   params.gravity.value = Gravity.TOP.value | Gravity.RIGHT.value;
-  params.x.value = clamp(
-    LAUNCH_BUTTON_RIGHT_MARGIN,
-    0,
-    bounds.width - LAUNCH_BUTTON_SIZE - LAUNCH_BUTTON_SAFE_LEFT,
-  );
-  params.y.value = Math.round((bounds.height - LAUNCH_BUTTON_SIZE) / 2);
+  const restoredPosition = restoreButtonPosition(context, log);
+  params.x.value = restoredPosition !== null
+    ? clamp(
+      restoredPosition.x, 0,
+      bounds.width - LAUNCH_BUTTON_SIZE - LAUNCH_BUTTON_SAFE_LEFT)
+    : clamp(
+      LAUNCH_BUTTON_RIGHT_MARGIN, 0,
+      bounds.width - LAUNCH_BUTTON_SIZE - LAUNCH_BUTTON_SAFE_LEFT);
+  params.y.value = restoredPosition !== null
+    ? clamp(
+      restoredPosition.y, 0,
+      bounds.height - LAUNCH_BUTTON_SIZE - LAUNCH_BUTTON_SAFE_BOTTOM)
+    : Math.round((bounds.height - LAUNCH_BUTTON_SIZE) / 2);
   params.setTitle(JString.$new("LingFansActivityViewLaunchButton"));
 
   let downRawX = 0;
@@ -259,6 +303,8 @@ export function createLaunchButton(
           const deltaY = Number(event.getRawY()) - downRawY;
           if (longPressActive) {
             updateBounds(windowManager, button, params, bounds);
+            persistButtonPosition(
+              context, Number(params.x.value), Number(params.y.value), log);
             log(`launch_button_move_finished x=${left(params, bounds)} y=${params.y.value}`);
           } else if (action === 1
             && Math.abs(deltaX) <= TOUCH_SLOP && Math.abs(deltaY) <= TOUCH_SLOP) {

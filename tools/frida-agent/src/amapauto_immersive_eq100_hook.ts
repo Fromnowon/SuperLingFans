@@ -286,19 +286,21 @@ function applyLayout(): ApplyResult {
     ? afterSystemUi & ~SYSTEM_UI_LIGHT_STATUS_BAR
     : afterSystemUi | SYSTEM_UI_LIGHT_STATUS_BAR;
 
-  window.clearFlags(FLAG_FULLSCREEN | FLAG_LAYOUT_NO_LIMITS);
-  window.addFlags(FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+  window.clearFlags(FLAG_FULLSCREEN);
+  window.addFlags(FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS | FLAG_LAYOUT_NO_LIMITS);
   window.setStatusBarColor(0);
   window.setNavigationBarColor(0);
   if (beforeSystemUi !== afterSystemUi) decor.setSystemUiVisibility(afterSystemUi);
 
   const width = Number(decor.getWidth());
   const height = Number(decor.getHeight());
+  // 车机把系统底栏(102px)排除在窗口之外，decor/窗口高度固定为 978，
+  // setLayoutParams 也无法突破（WindowManager 强制裁剪）。
+  // 因此按窗口真实高度渲染：地图与 UI 层都贴合 978，内容不空缺、不被遮挡。
+  const contentHeight = height > 0 ? height : CONTENT_HEIGHT;
   if (width !== DISPLAY_WIDTH || height !== DISPLAY_HEIGHT) {
-    decor.requestLayout();
-    log(`apply_waiting reason=window_geometry actual=${width}x${height}`
+    log(`window_geometry actual=${width}x${height} using=${width}x${contentHeight}`
       + ` system_ui=0x${afterSystemUi.toString(16)}`);
-    return "waiting";
   }
 
   const System = Java.use("java.lang.System");
@@ -321,9 +323,24 @@ function applyLayout(): ApplyResult {
       uiSurface.setZOrderOnTop(true);
     }
     mapChanged = ensureFrame(
-      surfaces.mapSurface, DISPLAY_WIDTH, CONTENT_HEIGHT, 0, 0);
+      surfaces.mapSurface, DISPLAY_WIDTH, contentHeight, 0, 0);
+    // 诊断：确认 mapSurface 实际尺寸/位置，用于定位空缺。
+    try {
+      const mv = surfaces.mapSurface;
+      log(`map_surface_state target=${DISPLAY_WIDTH}x${contentHeight}`
+        + ` actual=${Number(mv.getWidth())}x${Number(mv.getHeight())}`
+        + ` l=${Number(mv.getLeft())} t=${Number(mv.getTop())}`
+        + ` r=${Number(mv.getRight())} b=${Number(mv.getBottom())}`
+        + ` changed=${mapChanged}`);
+    } catch (error) {
+      log(`map_surface_state_failed error=${error}`);
+    }
+    // UI 层高度同样按窗口真实高度计算：扣掉顶部状态栏后贴合窗口底部，
+    // 既不会被底栏遮挡，也不会在底部留空。
+    const uiHeight = contentHeight - TOP_INSET;
     uiChanged = ensureFrame(
-      surfaces.uiSurface, SAFE_WIDTH, SAFE_HEIGHT, UI_LEFT_INSET, TOP_INSET);
+      surfaces.uiSurface, SAFE_WIDTH, uiHeight,
+      UI_LEFT_INSET, TOP_INSET);
     gradientChanged = ensureTopGradient(surfaces.uiSurface, mode, rootHash);
   } else {
     gradientChanged = updateTopGradient(mode);

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-ef34a4f676771cfd",
+  "buildId": "local-de9bd96cb574fee8",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -3194,48 +3194,11 @@
           "script": {
             "scriptId": "system_alert_activityview_eq100_hook",
             "assetPath": "frida/system_alert_activityview_eq100_hook.js",
-            "runtimeVersion": "opensource-system_alert_activityview_eq100_hook@6023cc1680887617",
-            "bytes": 305138,
-            "sha256": "0079083591594905c0f809ed4ab78dc904a619735b5038cb5aa9c8eaa5295f05",
+            "runtimeVersion": "opensource-system_alert_activityview_eq100_hook@e51233b23720871b",
+            "bytes": 305799,
+            "sha256": "81630a34b7e085f490b1539e3f313763623c4e0a5ec47d6400b4bf84822434d7",
             "planBindings": [
               "plan.floating_av_eq100|runtime.floating_av_eq100.c86f362908c26493"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "featureId": "avm_speed_unlock_hook",
-      "variantId": "eq100",
-      "highRisk": false,
-      "compatibility": {
-        "models": [
-          "EQ100"
-        ],
-        "sdkInts": [
-          28
-        ],
-        "displayIds": [
-          "PREVIEW_ANY"
-        ],
-        "systemVersionCodes": [
-          "PREVIEW_ANY"
-        ]
-      },
-      "plans": [
-        {
-          "planId": "plan.avm_speed_unlock",
-          "runtimeContractId": "runtime.avm_speed_unlock.8232fdb9187b65a9",
-          "optional": false,
-          "scriptId": "sgmw_inneravm_speed_unlock_eq100_hook",
-          "script": {
-            "scriptId": "sgmw_inneravm_speed_unlock_eq100_hook",
-            "assetPath": "frida/sgmw_inneravm_speed_unlock_eq100_hook.js",
-            "runtimeVersion": "opensource-sgmw_inneravm_speed_unlock_eq100_hook@1398f9b045ec9e31",
-            "bytes": 239895,
-            "sha256": "b450a239059d961b6b2c4f82f9289967d2432137b4473d23f1a6fea5d2f697b9",
-            "planBindings": [
-              "plan.avm_speed_unlock|runtime.avm_speed_unlock.8232fdb9187b65a9"
             ]
           }
         }
@@ -3268,9 +3231,9 @@
           "script": {
             "scriptId": "poweroff_block_eq100_hook",
             "assetPath": "frida/poweroff_block_eq100_hook.js",
-            "runtimeVersion": "opensource-poweroff_block_eq100_hook@1aba5bcbeeb31673",
-            "bytes": 239246,
-            "sha256": "44e0ee7ed3abed239adc86e35e12717fbf27d4046495bd55746104c98f5a76f0",
+            "runtimeVersion": "opensource-poweroff_block_eq100_hook@9b8413d9b8114df0",
+            "bytes": 239660,
+            "sha256": "e28518e2b718bb994822a8c9f644a8aaf0bca6b7a3604f4bb95b1897b4504d36",
             "planBindings": [
               "plan.poweroff_block_hook|runtime.poweroff_block_hook.75f53ddc838545b2"
             ]
@@ -3379,9 +3342,9 @@
           "script": {
             "scriptId": "voice_navi_redirect_eq100_hook",
             "assetPath": "frida/voice_navi_redirect_eq100_hook.js",
-            "runtimeVersion": "opensource-voice_navi_redirect_eq100_hook@423f29c6582c377e",
-            "bytes": 249370,
-            "sha256": "a679effd70b2d3d68b9d3ef92f7f4269c559887409643fe597a8e477cb9fed78",
+            "runtimeVersion": "opensource-voice_navi_redirect_eq100_hook@2a1c97b4cf4291ee",
+            "bytes": 253594,
+            "sha256": "29e0c4ec26f7113200786f35a40465a877b836b8f65efced9c1f5a2de9fe6014",
             "planBindings": [
               "plan.voice_navi_eq100|runtime.voice_navi_eq100.3d60b9c7ce848caf"
             ]
@@ -3416,9 +3379,9 @@
           "script": {
             "scriptId": "voice_third_party_app_launch_eq100_hook",
             "assetPath": "frida/voice_third_party_app_launch_eq100_hook.js",
-            "runtimeVersion": "opensource-voice_third_party_app_launch_eq100_hook@1da4d5ab439a7f98",
-            "bytes": 243643,
-            "sha256": "420283ff0fd9cb6d4352d76098b44d14bf6ee6acf2d6b572e68833178004b1c2",
+            "runtimeVersion": "opensource-voice_third_party_app_launch_eq100_hook@1426aa7b122f2c14",
+            "bytes": 245461,
+            "sha256": "4336b56efdd001d349140ff642d800fefe84d24089d6acb6b1d4dbcd0a08eb82",
             "planBindings": [
               "plan.voice_app_eq100_hook|runtime.voice_app_eq100_hook.94864942bf0e5f83"
             ]
@@ -3527,9 +3490,9 @@
           "script": {
             "scriptId": "sgmw_navi_fullscreen_eq100_hook",
             "assetPath": "frida/sgmw_navi_fullscreen_eq100_hook.js",
-            "runtimeVersion": "opensource-sgmw_navi_fullscreen_eq100_hook@209784e298549cce",
-            "bytes": 241829,
-            "sha256": "6082be03c2761492d52ee8c6302931feb0cc811530764192621b7ca1d815d78d",
+            "runtimeVersion": "opensource-sgmw_navi_fullscreen_eq100_hook@c08888d829c5938f",
+            "bytes": 241385,
+            "sha256": "f3382a28a1a57fc17391507a38e6fab2825f8882a31fc92888d0779447a8e566",
             "planBindings": [
               "plan.sgmw_navi_fullscreen_eq100|runtime.sgmw_navi_fullscreen_eq100.ca42a1e410f2fae1"
             ]
@@ -3564,9 +3527,9 @@
           "script": {
             "scriptId": "amapauto_immersive_eq100_hook",
             "assetPath": "frida/amapauto_immersive_eq100_hook.js",
-            "runtimeVersion": "opensource-amapauto_immersive_eq100_hook@a7ea49393ea38743",
-            "bytes": 242610,
-            "sha256": "b5d1d51ab6343137b3dd5d22122a55dcab54de8bc59fd326f399f08c65f39c1f",
+            "runtimeVersion": "opensource-amapauto_immersive_eq100_hook@b1f5762b38e0be3b",
+            "bytes": 242877,
+            "sha256": "e5d5258f43a708ac437d012c61ed428feff8dc7f0f780307a2284a776f4ecb30",
             "planBindings": [
               "plan.amapauto_immersive_eq100|runtime.amapauto_immersive_eq100.22ab0827fc330dcb"
             ]
@@ -3601,9 +3564,9 @@
           "script": {
             "scriptId": "systemui_home_button_eq100_hook",
             "assetPath": "frida/systemui_home_button_eq100_hook.js",
-            "runtimeVersion": "opensource-systemui_home_button_eq100_hook@6a1d39e94e9bf0fd",
-            "bytes": 276126,
-            "sha256": "b73a7949c9bc93817c3991e9b65eb162308693e1df5d0c2c6c2fd01a85c86660",
+            "runtimeVersion": "opensource-systemui_home_button_eq100_hook@41b25216de27109b",
+            "bytes": 275919,
+            "sha256": "f11e49a108440024f93a4e3398710f7bf87fad52647bd3921b74f304c2a1811e",
             "planBindings": [
               "plan.systemui_home_cloud|runtime.systemui_home_cloud.b2f330ae0744eb90"
             ]
@@ -3638,9 +3601,9 @@
           "script": {
             "scriptId": "systemui_topbar_eq100_hook",
             "assetPath": "frida/systemui_topbar_eq100_hook.js",
-            "runtimeVersion": "opensource-systemui_topbar_eq100_hook@c11e80eae481a073",
-            "bytes": 270277,
-            "sha256": "444347b0ab70c0ff8a76b13f601c8da2b1a17d1cde2c80aa1f7ff6b08d14fc71",
+            "runtimeVersion": "opensource-systemui_topbar_eq100_hook@30afedc7c7488aef",
+            "bytes": 266859,
+            "sha256": "83d60bfc614133627853de4579b8b877b17e3110f2f72953f59a2489b40bc8e8",
             "planBindings": [
               "plan.systemui_topbar_eq100|runtime.systemui_topbar_eq100.5d3b63b3f0f41040"
             ]
@@ -3712,9 +3675,9 @@
           "script": {
             "scriptId": "systemui_sidebar_eq100_hook",
             "assetPath": "frida/systemui_sidebar_eq100_hook.js",
-            "runtimeVersion": "opensource-systemui_sidebar_eq100_hook@bb207c28a25a468a",
-            "bytes": 252084,
-            "sha256": "99d38997adb0cc059ebfd6c582442d7bd1cdb5ec73b18bd35dbc5f7e59011596",
+            "runtimeVersion": "opensource-systemui_sidebar_eq100_hook@69de33f4907586fe",
+            "bytes": 253368,
+            "sha256": "61a257203583a5e136e5dfc1768b452cf8fb83027552242688c48af79d3e42ba",
             "planBindings": [
               "plan.systemui_sidebar_eq100|runtime.systemui_sidebar_eq100.41b07ee52714e30b"
             ]
@@ -6767,9 +6730,9 @@
     {
       "scriptId": "voice_third_party_app_launch_eq100_hook",
       "assetPath": "frida/voice_third_party_app_launch_eq100_hook.js",
-      "runtimeVersion": "opensource-voice_third_party_app_launch_eq100_hook@1da4d5ab439a7f98",
-      "bytes": 243643,
-      "sha256": "420283ff0fd9cb6d4352d76098b44d14bf6ee6acf2d6b572e68833178004b1c2",
+      "runtimeVersion": "opensource-voice_third_party_app_launch_eq100_hook@1426aa7b122f2c14",
+      "bytes": 245461,
+      "sha256": "4336b56efdd001d349140ff642d800fefe84d24089d6acb6b1d4dbcd0a08eb82",
       "planBindings": [
         "plan.voice_app_eq100_hook|runtime.voice_app_eq100_hook.94864942bf0e5f83"
       ]
@@ -6965,21 +6928,11 @@
       ]
     },
     {
-      "scriptId": "sgmw_inneravm_speed_unlock_eq100_hook",
-      "assetPath": "frida/sgmw_inneravm_speed_unlock_eq100_hook.js",
-      "runtimeVersion": "opensource-sgmw_inneravm_speed_unlock_eq100_hook@1398f9b045ec9e31",
-      "bytes": 239895,
-      "sha256": "b450a239059d961b6b2c4f82f9289967d2432137b4473d23f1a6fea5d2f697b9",
-      "planBindings": [
-        "plan.avm_speed_unlock|runtime.avm_speed_unlock.8232fdb9187b65a9"
-      ]
-    },
-    {
       "scriptId": "voice_navi_redirect_eq100_hook",
       "assetPath": "frida/voice_navi_redirect_eq100_hook.js",
-      "runtimeVersion": "opensource-voice_navi_redirect_eq100_hook@423f29c6582c377e",
-      "bytes": 249370,
-      "sha256": "a679effd70b2d3d68b9d3ef92f7f4269c559887409643fe597a8e477cb9fed78",
+      "runtimeVersion": "opensource-voice_navi_redirect_eq100_hook@2a1c97b4cf4291ee",
+      "bytes": 253594,
+      "sha256": "29e0c4ec26f7113200786f35a40465a877b836b8f65efced9c1f5a2de9fe6014",
       "planBindings": [
         "plan.voice_navi_eq100|runtime.voice_navi_eq100.3d60b9c7ce848caf"
       ]
@@ -6987,9 +6940,9 @@
     {
       "scriptId": "sgmw_navi_fullscreen_eq100_hook",
       "assetPath": "frida/sgmw_navi_fullscreen_eq100_hook.js",
-      "runtimeVersion": "opensource-sgmw_navi_fullscreen_eq100_hook@209784e298549cce",
-      "bytes": 241829,
-      "sha256": "6082be03c2761492d52ee8c6302931feb0cc811530764192621b7ca1d815d78d",
+      "runtimeVersion": "opensource-sgmw_navi_fullscreen_eq100_hook@c08888d829c5938f",
+      "bytes": 241385,
+      "sha256": "f3382a28a1a57fc17391507a38e6fab2825f8882a31fc92888d0779447a8e566",
       "planBindings": [
         "plan.sgmw_navi_fullscreen_eq100|runtime.sgmw_navi_fullscreen_eq100.ca42a1e410f2fae1"
       ]
@@ -6997,9 +6950,9 @@
     {
       "scriptId": "amapauto_immersive_eq100_hook",
       "assetPath": "frida/amapauto_immersive_eq100_hook.js",
-      "runtimeVersion": "opensource-amapauto_immersive_eq100_hook@a7ea49393ea38743",
-      "bytes": 242610,
-      "sha256": "b5d1d51ab6343137b3dd5d22122a55dcab54de8bc59fd326f399f08c65f39c1f",
+      "runtimeVersion": "opensource-amapauto_immersive_eq100_hook@b1f5762b38e0be3b",
+      "bytes": 242877,
+      "sha256": "e5d5258f43a708ac437d012c61ed428feff8dc7f0f780307a2284a776f4ecb30",
       "planBindings": [
         "plan.amapauto_immersive_eq100|runtime.amapauto_immersive_eq100.22ab0827fc330dcb"
       ]
@@ -7007,9 +6960,9 @@
     {
       "scriptId": "systemui_topbar_eq100_hook",
       "assetPath": "frida/systemui_topbar_eq100_hook.js",
-      "runtimeVersion": "opensource-systemui_topbar_eq100_hook@c11e80eae481a073",
-      "bytes": 270277,
-      "sha256": "444347b0ab70c0ff8a76b13f601c8da2b1a17d1cde2c80aa1f7ff6b08d14fc71",
+      "runtimeVersion": "opensource-systemui_topbar_eq100_hook@30afedc7c7488aef",
+      "bytes": 266859,
+      "sha256": "83d60bfc614133627853de4579b8b877b17e3110f2f72953f59a2489b40bc8e8",
       "planBindings": [
         "plan.systemui_topbar_eq100|runtime.systemui_topbar_eq100.5d3b63b3f0f41040"
       ]
@@ -7067,9 +7020,9 @@
     {
       "scriptId": "system_alert_activityview_eq100_hook",
       "assetPath": "frida/system_alert_activityview_eq100_hook.js",
-      "runtimeVersion": "opensource-system_alert_activityview_eq100_hook@6023cc1680887617",
-      "bytes": 305138,
-      "sha256": "0079083591594905c0f809ed4ab78dc904a619735b5038cb5aa9c8eaa5295f05",
+      "runtimeVersion": "opensource-system_alert_activityview_eq100_hook@e51233b23720871b",
+      "bytes": 305799,
+      "sha256": "81630a34b7e085f490b1539e3f313763623c4e0a5ec47d6400b4bf84822434d7",
       "planBindings": [
         "plan.floating_av_eq100|runtime.floating_av_eq100.c86f362908c26493"
       ]
@@ -7077,9 +7030,9 @@
     {
       "scriptId": "systemui_sidebar_eq100_hook",
       "assetPath": "frida/systemui_sidebar_eq100_hook.js",
-      "runtimeVersion": "opensource-systemui_sidebar_eq100_hook@bb207c28a25a468a",
-      "bytes": 252084,
-      "sha256": "99d38997adb0cc059ebfd6c582442d7bd1cdb5ec73b18bd35dbc5f7e59011596",
+      "runtimeVersion": "opensource-systemui_sidebar_eq100_hook@69de33f4907586fe",
+      "bytes": 253368,
+      "sha256": "61a257203583a5e136e5dfc1768b452cf8fb83027552242688c48af79d3e42ba",
       "planBindings": [
         "plan.systemui_sidebar_eq100|runtime.systemui_sidebar_eq100.41b07ee52714e30b"
       ]
@@ -7377,9 +7330,9 @@
     {
       "scriptId": "poweroff_block_eq100_hook",
       "assetPath": "frida/poweroff_block_eq100_hook.js",
-      "runtimeVersion": "opensource-poweroff_block_eq100_hook@1aba5bcbeeb31673",
-      "bytes": 239246,
-      "sha256": "44e0ee7ed3abed239adc86e35e12717fbf27d4046495bd55746104c98f5a76f0",
+      "runtimeVersion": "opensource-poweroff_block_eq100_hook@9b8413d9b8114df0",
+      "bytes": 239660,
+      "sha256": "e28518e2b718bb994822a8c9f644a8aaf0bca6b7a3604f4bb95b1897b4504d36",
       "planBindings": [
         "plan.poweroff_block_hook|runtime.poweroff_block_hook.75f53ddc838545b2"
       ]
@@ -7477,9 +7430,9 @@
     {
       "scriptId": "systemui_home_button_eq100_hook",
       "assetPath": "frida/systemui_home_button_eq100_hook.js",
-      "runtimeVersion": "opensource-systemui_home_button_eq100_hook@6a1d39e94e9bf0fd",
-      "bytes": 276126,
-      "sha256": "b73a7949c9bc93817c3991e9b65eb162308693e1df5d0c2c6c2fd01a85c86660",
+      "runtimeVersion": "opensource-systemui_home_button_eq100_hook@41b25216de27109b",
+      "bytes": 275919,
+      "sha256": "f11e49a108440024f93a4e3398710f7bf87fad52647bd3921b74f304c2a1811e",
       "planBindings": [
         "plan.systemui_home_cloud|runtime.systemui_home_cloud.b2f330ae0744eb90"
       ]

@@ -13,6 +13,8 @@ const HOOK_MODE = "eq100";
 // 云朵系列下电提醒弹窗位于 SGMWSystemUIPlugin，由插件 ClassLoader 加载。
 const GLOBAL_SIGNAL_MANAGER = "com.android.systemui.plugin.global.GlobalSignalManager";
 const CAR_PROPERTY_VALUE = "android.car.hardware.CarPropertyValue";
+// EQ100 下电超时警告属性 ID（GlobalSignalManager.mPowerOffTimeoutProp）。
+const POWER_OFF_TIMEOUT_PROPERTY_ID = 557863473;
 const RECORD_METHOD = "recordSuccessfulIntercept";
 const RECORD_AUTHORITIES = [
   "com.zzh.launcher50s.alpha.poweroff-intercept-record",
@@ -20,6 +22,12 @@ const RECORD_AUTHORITIES = [
 
 function log(message: string): void {
   console.log(`${TAG} ${message}`);
+  try {
+    const Log = Java.use("android.util.Log");
+    Log.i("LINGFANS_POWEROFF_EQ100", message);
+  } catch {
+    // Java 不可用或 Log 类未加载时忽略，仍保留 console.log。
+  }
 }
 
 function isHookMarkedInstalled(SystemProperties: any): boolean {
@@ -115,11 +123,28 @@ function locateGlobalSignalManager(): any {
 }
 
 function isWarningValue(carPropertyValue: any): boolean {
+  // 下电超时属性实际承载倒计时秒数或布尔值，各版本不一：
+  // value 为 1/true 表示开始倒计时；值为 0 表示正常，需放行。
+  // 这里只在明确为“非警告”时返回 false，其余一律按警告处理，避免漏拦。
   try {
     const value = carPropertyValue === null ? null : carPropertyValue.getValue();
-    return value !== null && String(value) === "1";
+    if (value === null) return false;
+    const intValue = typeof value.intValue === "function"
+      ? Number(value.intValue()) : Number(value);
+    if (!Number.isFinite(intValue)) return false;
+    // 0 = 无下电超时；非 0（含 1）视为出现下电提醒。
+    return intValue !== 0;
   } catch (error) {
     log(`warning_value_read_failed error=${error}`);
+    return false;
+  }
+}
+
+function isPowerOffTimeoutEvent(carPropertyValue: any): boolean {
+  try {
+    return carPropertyValue !== null
+      && Number(carPropertyValue.getPropertyId()) === POWER_OFF_TIMEOUT_PROPERTY_ID;
+  } catch (error) {
     return false;
   }
 }
@@ -170,24 +195,37 @@ function installHooks(): void {
   }
 
   const GlobalSignalManager = locateGlobalSignalManager();
-  const handlePowerOffTimeout = GlobalSignalManager.handlePowerOffTimeout.overload(CAR_PROPERTY_VALUE);
+  // EQ100 的 GlobalSignalManager 有专门的 handlePowerOffTimeout(CarPropertyValue)，
+  // 由 onChangeEvent 按 propId 分发进来。直接 hook 这个精确入口，比 hook 统一分发器
+  // onChangeEvent 更可靠：既不误伤其它车辆属性，也能在弹窗创建前拦下。
+  const handlePowerOffTimeout = GlobalSignalManager.handlePowerOffTimeout
+    .overload(CAR_PROPERTY_VALUE);
   handlePowerOffTimeout.implementation = function (carPropertyValue: any): void {
-    // 非提醒值保持原逻辑。
-    if (!isWarningValue(carPropertyValue)) {
+    if (!isPowerOffTimeoutEvent(carPropertyValue) || !isWarningValue(carPropertyValue)) {
       return handlePowerOffTimeout.call(this, carPropertyValue);
     }
     if (!isHookEnabled(SystemProperties)) {
-      log(`allow_disabled ignore=${String(this.mIgnorePowerOffTimeout.value)}`);
+      log("allow_disabled_handle");
       return handlePowerOffTimeout.call(this, carPropertyValue);
     }
-    // 原厂在 ACC OFF 时把 mIgnorePowerOffTimeout 置为 true 并放弃处理，而“整车长时间未锁车
-    // 自动下电”恰好发生在这个状态下；启用拦截时必须穿透这道门，否则永远走不到取消逻辑。
-    if (!cancelPowerOff(this, "warning_event")) {
-      // 取消请求未发出时保留原厂弹窗，让用户仍可手动取消下电。
-      return handlePowerOffTimeout.call(this, carPropertyValue);
-    }
+    // 关键：不调用原方法，原厂就不会创建下电倒计时弹窗；
+    // 同时主动发一次取消请求，确保整车侧的下电计时被撤销。
+    cancelPowerOff(this, "handle_timeout");
     recordSuccessfulIntercept();
-    log(`blocked_poweroff_warning ignore=${String(this.mIgnorePowerOffTimeout.value)}`);
+    log(`blocked_handle_poweroff ignore=${String(this.mIgnorePowerOffTimeout.value)}`);
+  };
+
+  // 兜底：若某些车机版本绕过 handlePowerOffTimeout 直接走 onChangeEvent 分发，
+  // 这里同样拦下，避免漏网。
+  const onChangeEvent = GlobalSignalManager.onChangeEvent.overload(CAR_PROPERTY_VALUE);
+  onChangeEvent.implementation = function (carPropertyValue: any): void {
+    if (!isPowerOffTimeoutEvent(carPropertyValue) || !isWarningValue(carPropertyValue)
+        || !isHookEnabled(SystemProperties)) {
+      return onChangeEvent.call(this, carPropertyValue);
+    }
+    cancelPowerOff(this, "warning_event");
+    recordSuccessfulIntercept();
+    log(`blocked_change_event ignore=${String(this.mIgnorePowerOffTimeout.value)}`);
   };
 
   markHookInstalled(SystemProperties);
