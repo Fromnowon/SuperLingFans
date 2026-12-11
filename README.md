@@ -29,8 +29,16 @@
 | **[`v1.0.4`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.4)**（最新） | **云朵 EQ100 深度实车适配**（感谢 `@jingfan2646`）：修复**保持不下电**（拦截下电提醒）、**高德地图沉浸全屏**、**改造主页键**底栏显示异常、**侧栏自定义**、**原厂地图全屏**去白边及**语音导航/打开第三方应用**，下线 EQ100 不支持的 360 车速解锁；**通用优化**：界面仅显示本车支持的插件，悬浮窗按钮支持拖拽位置记忆。 |
 | **[`v1.0.3(fix)`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.3%28fix%29)** | 紧急修复 `v1.0.3` 打包异常导致全部插件无法开启（提示脚本不可用）的问题（感谢 `@Hnajol`）。 |
 | **[`v1.0.3`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.3)** | 新增**开机 5 秒防卡死倒计时弹窗**（重启后可一键强制关闭，防止异常插件影响进系统）；新增**缤果 Plus** 小菱语音导航跳转高德车机版（感谢 `@Hnajol`）。 |
+
+<details>
+<summary>展开查看更早版本更新记录（v1.0.1 ~ v1.0.0）</summary>
+
+| 版本 | 更新重点（车主速览） |
+| --- | --- |
 | **[`v1.0.1`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.1)** | 放宽系统版本限制，修复华勤车机与星光系列（F510C）因系统小版本差异导致插件报“不兼容”无法开启的问题，修复星光主页键状态误报。 |
 | **[`v1.0.0`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.0)** | 首个纯本地离线开源正式版发布，无需联网和外部桌面即可使用，内置 34 项车机增强功能，覆盖华勤 Android 13 与多款 Android 9 车型。 |
+
+</details>
 
 ---
 
