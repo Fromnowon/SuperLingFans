@@ -12,11 +12,25 @@
 ![License](https://img.shields.io/badge/License-GPL--3.0-0d9488?style=flat)
 ![Android](https://img.shields.io/badge/Android-9%20~%2013%20(API%2028%2B)-15803d?style=flat)
 ![运行模式](https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%A8%A1%E5%BC%8F-%E7%BA%AF%E6%9C%AC%E5%9C%B0%E7%A6%BB%E7%BA%BF-0284c7?style=flat)
-![内置插件](https://img.shields.io/badge/%E5%86%85%E7%BD%AE%E6%8F%92%E4%BB%B6-34%20%E5%8A%9F%E8%83%BD%20%2F%20171%20%E8%84%9A%E6%9C%AC-7c3aed?style=flat)
+![内置插件](https://img.shields.io/badge/%E5%86%85%E7%BD%AE%E6%8F%92%E4%BB%B6-34%20%E5%8A%9F%E8%83%BD%20%2F%20172%20%E8%84%9A%E6%9C%AC-7c3aed?style=flat)
 
-[使用前必读](#使用前必读) · [实机界面](#实机界面预览) · [核心特性](#核心特性) · [支持车型](#支持车型与适配基线) · [功能清单](#内置功能清单8-大分类--共-34-项逻辑功能) · [工作原理](#工作原理与权限说明) · [从源码构建](#从源码构建) · [社区共建与 AI 修复](#参与贡献推荐配合-ai-协作修复) · [协议与声明](#开源协议与商标声明)
+[版本更新](#版本更新速览) · [使用前必读](#使用前必读) · [实机界面](#实机界面预览) · [核心特性](#核心特性) · [支持车型](#支持车型与适配基线) · [功能清单](#内置功能清单8-大分类--共-34-项逻辑功能) · [工作原理](#工作原理与权限说明) · [从源码构建](#从源码构建) · [社区共建与 AI 修复](#参与贡献推荐配合-ai-协作修复) · [协议与声明](#开源协议与商标声明)
 
 </div>
+
+---
+
+## 版本更新速览
+
+> 查看安装包下载与校验信息请前往 [Releases 页面](https://github.com/Fromnowon/SuperLingFans/releases)
+
+| 版本 | 更新重点（车主速览） |
+| --- | --- |
+| **[`v1.0.4`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.4)**（最新） | **云朵 EQ100 深度实车适配**（感谢 `@jingfan2646`）：修复**保持不下电**（拦截下电提醒）、**高德地图沉浸全屏**、**改造主页键**底栏显示异常、**侧栏自定义**、**原厂地图全屏**去白边及**语音导航/打开第三方应用**，下线 EQ100 不支持的 360 车速解锁；**通用优化**：界面仅显示本车支持的插件，悬浮窗按钮支持拖拽位置记忆。 |
+| **[`v1.0.3(fix)`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.3%28fix%29)** | 紧急修复 `v1.0.3` 打包异常导致全部插件无法开启（提示脚本不可用）的问题（感谢 `@Hnajol`）。 |
+| **[`v1.0.3`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.3)** | 新增**开机 5 秒防卡死倒计时弹窗**（重启后可一键强制关闭，防止异常插件影响进系统）；新增**缤果 Plus** 小菱语音导航跳转高德车机版（感谢 `@Hnajol`）。 |
+| **[`v1.0.1`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.1)** | 放宽系统版本限制，修复华勤车机与星光系列（F510C）因系统小版本差异导致插件报“不兼容”无法开启的问题，修复星光主页键状态误报。 |
+| **[`v1.0.0`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.0)** | 首个纯本地离线开源正式版发布，无需联网和外部桌面即可使用，内置 34 项车机增强功能，覆盖华勤 Android 13 与多款 Android 9 车型。 |
 
 ---
 
@@ -57,7 +71,7 @@
 
 ## 核心特性
 
-- **全本地离线 · 零外部依赖**：全部 171 个明文 JS 插件脚本与双架构注入器（`arm64-v8a` / `armeabi-v7a`）均随 APK 打包，不依赖外部桌面或云端下发，核心增强能力可完全断网运行。
+- **全本地离线 · 零外部依赖**：全部 172 个明文 JS 插件脚本与双架构注入器（`arm64-v8a` / `armeabi-v7a`）均随 APK 打包，不依赖外部桌面或云端下发，核心增强能力可完全断网运行。
 - **纯 Android 原生轻量界面**：采用原生 Android View 构建（无 WebView、无跨端桥接负担），强制横屏并内置 `VehicleWindowInsetsPolicy` 自动避让原车侧栏。
 - **免 Shizuku 回环 ADB 自初始化**：基于 `libadb-android` 与 `AndroidKeyStore` 直连本机 `127.0.0.1:5557`，车机重启后自动拉起守护服务并按需恢复已启用的插件。
 - **无痕可逆 · 安全模式兜底**：仅修改系统运行时、不改动车机系统分区，**卸载并重启车机即可无痕恢复原样**；内置 `SafetyModePolicy`，当检测到 `system_server` / `SystemUI` 异常崩溃或异常 `bootreason` 连续达到阈值（3 次）时自动进入安全模式，保障车机基础可用性。
@@ -84,7 +98,7 @@
 | `f510s` | 星光 S 24 款（`F510S`） | `V4.02.63`（263） | **28 项** | 实测基线 |
 | `f510c` | 星光系列（`F510C`） | `V4.1.39`（139） | **16 项** | 实测基线 |
 | `f410s` | `F410S` | 通用预览（`PREVIEW_ANY`） | 19 项 | 预览适配（欢迎实车 PR） |
-| `eq100` | 云朵系列 `EQ100` | 通用预览（`PREVIEW_ANY`） | 17 项 | 预览适配（欢迎实车 PR） |
+| `eq100` | 云朵系列 `EQ100` | 通用预览（`PREVIEW_ANY`） | 16 项 | 社区实车适配（PR #3） |
 | `eq100l` | 云朵系列 `EQ100L` | 通用预览（`PREVIEW_ANY`） | 16 项 | 预览适配（欢迎实车 PR） |
 | `bingo_series` | 缤果系列（`BINGO_SERIES`） | 通用预览（`PREVIEW_ANY`） | 11 项 | 预览适配（欢迎实车 PR） |
 | `e260s` | `E260S` | 通用预览（`PREVIEW_ANY`） | 7 项 | 预览适配（欢迎实车 PR） |
