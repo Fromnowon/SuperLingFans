@@ -44,9 +44,9 @@ final class HookVehicleVariants {
         if (profile.sdkInt == 28 && isModel(profile, "F510C")) {
             return new Variant(AVM_SPEED_UNLOCK_F510C);
         }
-        if (profile.sdkInt == 28 && isModel(profile, "EQ100")) {
-            return new Variant(AVM_SPEED_UNLOCK_EQ100);
-        }
+        // EQ100：实测该车型 360 全景的退出由 com.dji.autoivi 的 AvmServiceManager
+        // 独立控制，注入 inneravmservice 无法拦截（车速 30km/h 仍会提示并关闭），
+        // 因此本车型不提供该功能，避免用户开启后无效。
         if (profile.sdkInt == 28 && isModel(profile, "EQ100L")) {
             return new Variant(AVM_SPEED_UNLOCK_EQ100L);
         }

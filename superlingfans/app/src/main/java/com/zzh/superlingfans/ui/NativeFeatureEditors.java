@@ -344,18 +344,57 @@ final class NativeFeatureEditors {
             }
         };
         render[0].run();
-        Spinner app = selector(body, "添加应用入口 · 最多 4 个", apps, appLabels, "");
-        body.addView(ui().button("添加应用", true, () -> {
-            String reference = value(app); if (!reference.startsWith("app:")) return;
-            int count = 0; for (JSONObject item : items) if (item.optString("id").startsWith("custom:")) count++;
-            if (count >= 4) { host.toast("最多添加 4 个应用入口"); return; }
-            addItem(items, "custom:" + reference.substring(4), reference); render[0].run();
-        }));
+        // EQ100（云朵系列）车机的侧栏是固定结构的系统栏，容器不接受外部应用入口，
+        // 加了也无法显示/点击。该车型只保留按钮自定义，隐藏「添加应用」区域。
+        if (!supportsCustomAppEntries()) {
+            host.section(body, "当前车机不支持添加应用",
+                    "本车侧边栏为系统固定结构，无法放入第三方应用入口。"
+                            + "你仍可调整现有按钮的顺序、图标和点击操作。");
+        } else {
+            Spinner app = selector(body, "添加应用入口 · 最多 4 个", apps, appLabels, "");
+            body.addView(ui().button("添加应用", true, () -> {
+                String reference = value(app); if (!reference.startsWith("app:")) return;
+                int count = 0; for (JSONObject item : items) if (item.optString("id").startsWith("custom:")) count++;
+                if (count >= 4) { host.toast("最多添加 4 个应用入口"); return; }
+                addItem(items, "custom:" + reference.substring(4), reference); render[0].run();
+            }));
+        }
         if (!vehicles.isEmpty()) {
             Spinner vehicle = selector(body, "添加车辆快捷键", vehicles, vehicleLabels, "");
             body.addView(ui().button("添加快捷键", true, () -> { addItem(items, value(vehicle), value(vehicle)); render[0].run(); }));
         }
         return () -> obj("version", 1, "items", new JSONArray(items)).toString();
+    }
+
+    /**
+     * 侧边栏是否允许添加第三方应用入口。
+     * EQ100 / EQ100L 的系统侧栏容器为固定结构，注入的应用入口无法挂载，返回 false。
+     * 判断依据是 hook 变体属性，避免依赖机型字符串的多种写法。
+     */
+    private boolean supportsCustomAppEntries() {
+        try {
+            String profile = readSystemProperty("debug.lf.systemui_sidebar_eq100_profile");
+            if ("EQ100".equalsIgnoreCase(profile) || "EQ100L".equalsIgnoreCase(profile)) {
+                return false;
+            }
+            String model = readSystemProperty("ro.product.model");
+            String upper = model.toUpperCase(java.util.Locale.ROOT);
+            return !(upper.startsWith("EQ100") || upper.startsWith("Q100"));
+        } catch (Throwable error) {
+            return true;
+        }
+    }
+
+    /** 反射读取系统属性（android.os.SystemProperties 是隐藏 API，不能直接引用）。 */
+    private static String readSystemProperty(String key) {
+        try {
+            Class<?> type = Class.forName("android.os.SystemProperties");
+            java.lang.reflect.Method get = type.getMethod("get", String.class);
+            Object value = get.invoke(null, key);
+            return value == null ? "" : String.valueOf(value).trim();
+        } catch (Throwable error) {
+            return "";
+        }
     }
 
     private void addItem(List<JSONObject> items, String id, String reference) {
