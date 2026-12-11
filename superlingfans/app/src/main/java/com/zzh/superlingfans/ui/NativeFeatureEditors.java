@@ -346,19 +346,24 @@ final class NativeFeatureEditors {
         render[0].run();
         // EQ100（云朵系列）车机的侧栏是固定结构的系统栏，容器不接受外部应用入口，
         // 加了也无法显示/点击。该车型只保留按钮自定义，隐藏「添加应用」区域。
-        if (!supportsCustomAppEntries()) {
-            host.section(body, "当前车机不支持添加应用",
-                    "本车侧边栏为系统固定结构，无法放入第三方应用入口。"
-                            + "你仍可调整现有按钮的顺序、图标和点击操作。");
-        } else {
-            Spinner app = selector(body, "添加应用入口 · 最多 4 个", apps, appLabels, "");
-            body.addView(ui().button("添加应用", true, () -> {
-                String reference = value(app); if (!reference.startsWith("app:")) return;
-                int count = 0; for (JSONObject item : items) if (item.optString("id").startsWith("custom:")) count++;
-                if (count >= 4) { host.toast("最多添加 4 个应用入口"); return; }
-                addItem(items, "custom:" + reference.substring(4), reference); render[0].run();
-            }));
-        }
+        LinearLayout appControls = ui().column(), unsupported = ui().column();
+        body.addView(appControls); body.addView(unsupported);
+        host.section(unsupported, "当前车机不支持添加应用",
+                "本车侧边栏为系统固定结构，无法放入第三方应用入口。"
+                        + "你仍可调整现有按钮的顺序、图标和点击操作。");
+        Spinner app = selector(appControls, "添加应用入口 · 最多 4 个", apps, appLabels, "");
+        appControls.addView(ui().button("添加应用", true, () -> {
+            String reference = value(app); if (!reference.startsWith("app:")) return;
+            int count = 0; for (JSONObject item : items) if (item.optString("id").startsWith("custom:")) count++;
+            if (count >= 4) { host.toast("最多添加 4 个应用入口"); return; }
+            addItem(items, "custom:" + reference.substring(4), reference); render[0].run();
+        }));
+        host.dialogRefresh = () -> {
+            boolean supported = supportsCustomAppEntries();
+            appControls.setVisibility(supported ? View.VISIBLE : View.GONE);
+            unsupported.setVisibility(supported ? View.GONE : View.VISIBLE);
+        };
+        host.dialogRefresh.run();
         if (!vehicles.isEmpty()) {
             Spinner vehicle = selector(body, "添加车辆快捷键", vehicles, vehicleLabels, "");
             body.addView(ui().button("添加快捷键", true, () -> { addItem(items, value(vehicle), value(vehicle)); render[0].run(); }));
@@ -369,16 +374,23 @@ final class NativeFeatureEditors {
     /**
      * 侧边栏是否允许添加第三方应用入口。
      * EQ100 / EQ100L 的系统侧栏容器为固定结构，注入的应用入口无法挂载，返回 false。
-     * 判断依据是 hook 变体属性，避免依赖机型字符串的多种写法。
+     * 优先使用本次解析的车型；尚未解析时采用手选车型，最后才读取系统属性。
      */
     private boolean supportsCustomAppEntries() {
+        JSONObject profileState = object(object(host.state, "hookRuntime"), "profile");
+        String model = profileState.isNull("model") ? "" : profileState.optString("model").trim();
+        if (model.isEmpty() || "UNKNOWN".equalsIgnoreCase(model)) {
+            model = host.state.isNull("manualVehicleModel") ? "" : host.state.optString("manualVehicleModel").trim();
+        }
+        if (!model.isEmpty() && !"UNKNOWN".equalsIgnoreCase(model)) {
+            return !("EQ100".equalsIgnoreCase(model) || "EQ100L".equalsIgnoreCase(model));
+        }
         try {
             String profile = readSystemProperty("debug.lf.systemui_sidebar_eq100_profile");
             if ("EQ100".equalsIgnoreCase(profile) || "EQ100L".equalsIgnoreCase(profile)) {
                 return false;
             }
-            String model = readSystemProperty("ro.product.model");
-            String upper = model.toUpperCase(java.util.Locale.ROOT);
+            String upper = readSystemProperty("ro.product.model").toUpperCase(java.util.Locale.ROOT);
             return !(upper.startsWith("EQ100") || upper.startsWith("Q100"));
         } catch (Throwable error) {
             return true;

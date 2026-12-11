@@ -125,12 +125,15 @@ function locateGlobalSignalManager(): any {
 function isWarningValue(carPropertyValue: any): boolean {
   // 下电超时属性实际承载倒计时秒数或布尔值，各版本不一：
   // value 为 1/true 表示开始倒计时；值为 0 表示正常，需放行。
-  // 这里只在明确为“非警告”时返回 false，其余一律按警告处理，避免漏拦。
+  // 无法识别的值交回原厂流程。
   try {
     const value = carPropertyValue === null ? null : carPropertyValue.getValue();
-    if (value === null) return false;
-    const intValue = typeof value.intValue === "function"
-      ? Number(value.intValue()) : Number(value);
+    if (value == null) return false;
+    if (typeof value === "boolean") return value;
+    if (typeof value.booleanValue === "function") return Boolean(value.booleanValue());
+    const raw = typeof value.intValue === "function" ? value.intValue() : String(value).trim();
+    if (raw === "true" || raw === "false") return raw === "true";
+    const intValue = Number(raw);
     if (!Number.isFinite(intValue)) return false;
     // 0 = 无下电超时；非 0（含 1）视为出现下电提醒。
     return intValue !== 0;
@@ -138,6 +141,10 @@ function isWarningValue(carPropertyValue: any): boolean {
     log(`warning_value_read_failed error=${error}`);
     return false;
   }
+}
+
+function readIgnorePowerOffTimeout(manager: any): string {
+  try { return String(manager.mIgnorePowerOffTimeout.value); } catch { return "unknown"; }
 }
 
 function isPowerOffTimeoutEvent(carPropertyValue: any): boolean {
@@ -212,7 +219,7 @@ function installHooks(): void {
     // 同时主动发一次取消请求，确保整车侧的下电计时被撤销。
     cancelPowerOff(this, "handle_timeout");
     recordSuccessfulIntercept();
-    log(`blocked_handle_poweroff ignore=${String(this.mIgnorePowerOffTimeout.value)}`);
+    log(`blocked_handle_poweroff ignore=${readIgnorePowerOffTimeout(this)}`);
   };
 
   // 兜底：若某些车机版本绕过 handlePowerOffTimeout 直接走 onChangeEvent 分发，
@@ -225,7 +232,7 @@ function installHooks(): void {
     }
     cancelPowerOff(this, "warning_event");
     recordSuccessfulIntercept();
-    log(`blocked_change_event ignore=${String(this.mIgnorePowerOffTimeout.value)}`);
+    log(`blocked_change_event ignore=${readIgnorePowerOffTimeout(this)}`);
   };
 
   markHookInstalled(SystemProperties);

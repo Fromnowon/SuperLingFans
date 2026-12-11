@@ -1170,82 +1170,6 @@ function isExplicitSidebarWindowCandidate(view: any, params: any): boolean {
   );
 }
 
-function compactLeadingButtons(navBarView: any): { compacted: boolean; count: number; expected: number } {
-  const metrics = resolveButtonMetrics(navBarView);
-  const buttons = [
-    { suffix: "dock_headlight", label: "dock_headlight" },
-    { suffix: "dock_autohold", label: "dock_autohold" },
-    { suffix: "dock_rear_mirror_adjust", label: "dock_rear_mirror_adjust" },
-  ];
-  // 先解析全部按钮视图：只有三个都能找到时才执行压缩。
-  // 只移动部分会让剩余按钮被主页键覆盖（表现为底栏少按钮），故必须全有或全不动。
-  const resolved: Array<{view: any; label: string}> = [];
-  const missing: string[] = [];
-  for (let index = 0; index < buttons.length; index += 1) {
-    const entry = buttons[index];
-    const view = findViewBySuffix(navBarView, entry.suffix);
-    if (view === null) {
-      missing.push(entry.label);
-    } else {
-      resolved.push({view, label: entry.label});
-    }
-  }
-  if (missing.length > 0) {
-    log(`compact_skipped_reason=missing_buttons missing=${missing.join(",")}`
-      + ` found=${resolved.length}/${buttons.length}`);
-    return {compacted: false, count: 0, expected: buttons.length};
-  }
-  let nextLeft = metrics.leftMargin + metrics.width + COMPACT_CLUSTER_GAP;
-  let movedCount = 0;
-  for (let index = 0; index < resolved.length; index += 1) {
-    const entry = resolved[index];
-    if (moveViewToLeft(entry.view, nextLeft, entry.label)) {
-      movedCount += 1;
-    }
-    nextLeft += metrics.width + COMPACT_CLUSTER_GAP;
-  }
-  // 若中途有移动失败，回滚已移动的按钮，保持原布局不被破坏。
-  if (movedCount !== resolved.length) {
-    log(`compact_rollback moved=${movedCount}/${resolved.length}`
-      + ` reason=partial_move_failed`);
-    for (let index = 0; index < resolved.length; index += 1) {
-      try {
-        resolved[index].view.setTranslationX(0);
-        resolved[index].view.requestLayout();
-        resolved[index].view.invalidate();
-      } catch (error) {
-        log(`compact_rollback_failed label=${resolved[index].label} error=${error}`);
-      }
-    }
-    return {compacted: false, count: 0, expected: buttons.length};
-  }
-  return {
-    compacted: true,
-    count: movedCount,
-    expected: buttons.length,
-  };
-}
-
-function moveViewToLeft(view: any, targetLeft: number, label: string): boolean {
-  return withJava(() => {
-    const Rect = Java.use("android.graphics.Rect");
-    const rect = Rect.$new();
-    if (!view.getGlobalVisibleRect(rect)) {
-      return false;
-    }
-    const currentLeft = Number(rect.left.value);
-    const delta = targetLeft - currentLeft;
-    if (Math.abs(delta) >= 1) {
-      const currentTranslation = Number(view.getTranslationX());
-      view.setTranslationX(currentTranslation + delta);
-      view.requestLayout();
-      view.invalidate();
-      log(`leading_button_shift name=${label} from=${currentLeft} to=${targetLeft} delta=${delta}`);
-    }
-    return true;
-  }) ?? false;
-}
-
 function readViewGlobalLeft(view: any): number | null {
   return withJava(() => {
     const Rect = Java.use("android.graphics.Rect");
@@ -1946,7 +1870,6 @@ function hasSettledPatchState(stats: PatchStats): boolean {
   return stats.navButtonFound
     && stats.standaloneHidden
     && stats.sidebarAboveNav
-    && stats.leadingButtonsCompacted
     && stats.clickDelegateReady
     && isVisibleRect(stats.homeRect);
 }

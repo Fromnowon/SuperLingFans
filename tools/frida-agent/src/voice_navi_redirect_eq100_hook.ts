@@ -88,7 +88,7 @@ function readProp(SystemProperties: any, name: string, fallback: string): string
   try { return String(SystemProperties.get(name, fallback)); } catch (_) { return fallback; }
 }
 function writeProp(SystemProperties: any, name: string, value: string): void {
-  try { SystemProperties.set(name, value); } catch (error) { log(`property_write_failed name=${name} error=${error}`); }
+  try { SystemProperties.set(name, truncateUtf8(value, 90)); } catch (error) { log(`property_write_failed name=${name} error=${error}`); }
 }
 function truncateUtf8(value: string, maxBytes: number): string {
   let result = "";
@@ -105,7 +105,7 @@ function truncateUtf8(value: string, maxBytes: number): string {
 }
 function writeLastError(SystemProperties: any, prefix: string, error: unknown): void {
   writeProp(SystemProperties, PROP_LAST_ERROR,
-    `${prefix}:${text(error).replace(/\s+/g, " ")}`.slice(0, 90));
+    `${prefix}:${text(error).replace(/\s+/g, " ")}`);
 }
 function increment(SystemProperties: any, name: string): void {
   const current = Number.parseInt(readProp(SystemProperties, name, "0"), 10);
@@ -168,12 +168,12 @@ function mapAdministrativeInstitution(name: string): AdministrativeInstitution |
  */
 /**
  * 按优先级依次尝试多个关键词，返回第一个有结果的 POI 坐标。
- * 高德 POI 库里「XX路78号楼」这类带门牌/楼栋的地址常常搜不到，
+ * 高德 POI 库里的门牌或楼栋地址可能搜不到，
  * 但去掉门牌号后的「XX小区/XX路」能搜到，因此需要逐级降级重试。
  */
 function geocodeByAmapWeb(name: string, SystemProperties: any): { lat: number; lon: number } | null {
-  const apiKey = readProp(SystemProperties, PROP_AMAP_WEB_KEY_PERSIST, "")
-    || readProp(SystemProperties, PROP_AMAP_WEB_KEY, "");
+  const apiKey = readProp(SystemProperties, PROP_AMAP_WEB_KEY_PERSIST, "").trim()
+    || readProp(SystemProperties, PROP_AMAP_WEB_KEY, "").trim();
   if (!apiKey) {
     log("geocode_skip reason=web_key_missing");
     return null;
@@ -198,7 +198,7 @@ function buildGeocodeCandidates(name: string): string[] {
     if (trimmed.length >= 2 && !result.includes(trimmed)) result.push(trimmed);
   };
   push(name);
-  // 去掉楼栋/单元/门牌：「同盛东区78号楼」→「同盛东区」
+  // 去掉楼栋、单元或门牌后缀。
   push(name.replace(/\d+\s*[号栋幢单元座楼层室]+.*$/, ""));
   // 去掉「号楼」「小区」等尾缀残留的纯数字
   push(name.replace(/[\d]+\s*[号栋幢单元座楼层室]+/g, ""));
@@ -210,34 +210,35 @@ function buildGeocodeCandidates(name: string): string[] {
 function queryAmapPlaceText(
   keyword: string, apiKey: string, originalName: string,
 ): { lat: number; lon: number } | null {
+  let connection: any = null;
+  let input: any = null;
+  let reader: any = null;
   try {
     const URL = Java.use("java.net.URL");
     const HttpURLConnection = Java.use("java.net.HttpURLConnection");
-    const url = URL.$new(`https://restapi.amap.com/v3/place/text?key=${apiKey}`
+    const url = URL.$new(`https://restapi.amap.com/v3/place/text?key=${encodeURIComponent(apiKey)}`
       + `&keywords=${encodeURIComponent(keyword)}&offset=1&page=1&extensions=base`);
     // openConnection 返回 URLConnection，getResponseCode/setConnectTimeout 是
     // HttpURLConnection 的方法，必须显式 cast，否则报 "not a function"。
-    const connection = Java.cast(url.openConnection(), HttpURLConnection);
+    connection = Java.cast(url.openConnection(), HttpURLConnection);
     connection.setConnectTimeout(4000);
     connection.setReadTimeout(4000);
     connection.setRequestProperty("User-Agent", "SuperLingFans/voice-navi");
     const code = Number(connection.getResponseCode());
     if (code !== 200) {
       log(`geocode_http_failed keyword=${keyword} code=${code}`);
-      connection.disconnect();
       return null;
     }
     const BufferedReader = Java.use("java.io.BufferedReader");
     const InputStreamReader = Java.use("java.io.InputStreamReader");
-    const reader = BufferedReader.$new(InputStreamReader.$new(connection.getInputStream(), "UTF-8"));
+    input = connection.getInputStream();
+    reader = BufferedReader.$new(InputStreamReader.$new(input, "UTF-8"));
     let body = "";
     while (true) {
       const line = reader.readLine();
       if (line === null) break;
       body += String(line);
     }
-    reader.close();
-    connection.disconnect();
     const JSONObject = Java.use("org.json.JSONObject");
     const root = JSONObject.$new(body);
     if (String(root.optString("status", "")) !== "1") {
@@ -264,9 +265,13 @@ function queryAmapPlaceText(
     }
     log(`geocode_ok name=${originalName} keyword=${keyword} lat=${lat} lon=${lon}`);
     return { lat, lon };
-  } catch (error) {
-    log(`geocode_failed keyword=${keyword} error=${error}`);
+  } catch {
+    // 网络异常可能携带含 Key 的 URL，不写入日志。
+    log(`geocode_failed keyword=${keyword}`);
     return null;
+  } finally {
+    try { (reader ?? input)?.close(); } catch { /* Still disconnect below. */ }
+    try { connection?.disconnect(); } catch { /* Best effort. */ }
   }
 }
 
@@ -813,21 +818,6 @@ function install(SystemProperties: any): void {
   installControlNaviRedirect(SystemProperties);
 }
 
-/**
- * 安装后在子线程做一次 geocode 自测：验证 Key、网络、线程、JSON 解析全链路，
- * 便于从日志直接判定 geocode 是否可用（不依赖用户实际说指令）。
- */
-function selfTestGeocode(SystemProperties: any): void {
-  try {
-    log("geocode_selftest_start");
-    const point = geocodeByAmapWeb("同盛东区78号楼", SystemProperties);
-    if (point === null) log("geocode_selftest_result=null");
-    else log(`geocode_selftest_result=ok lat=${point.lat} lon=${point.lon}`);
-  } catch (error) {
-    log(`geocode_selftest_failed error=${error}`);
-  }
-}
-
 Java.perform(() => {
   log(`java_available android=${Java.androidVersion} pid=${Process.id} arch=${Process.arch}`);
   log(`runtime_version=${HOOK_VERSION}`);
@@ -842,5 +832,4 @@ Java.perform(() => {
   writeProp(SystemProperties, PROP_LAST_ERROR, "");
   if (readProp(SystemProperties, PROP_ENABLED, "") === "") writeProp(SystemProperties, PROP_ENABLED, "1");
   log(`installed version=${HOOK_VERSION} enabled=${enabled(SystemProperties)}`);
-  selfTestGeocode(SystemProperties);
 });

@@ -409,14 +409,21 @@ function hookSettingDispatch(apps: LaunchableApp[]): void {
  * 原厂对名单外应用没有分支（表现为「语音回好的但不启动」），
  * 这里识别后由插件接管启动。
  */
-function isOpenAppIntent(intentName: string, input: string): boolean {
+function isOpenAppIntent(intentName: string, input: string, apps: LaunchableApp[]): boolean {
   const text = `${intentName} ${input}`;
   if (!/(打开|启动|进入|运行)/.test(text)) return false;
   // 排除车控/导航/媒体等原厂已能处理的意图，避免误接管。
-  if (/(导航|空调|车窗|车门|座椅|音量|收音机|蓝牙|电话|设置|壁纸|主题|天气)/.test(intentName)) {
-    return false;
-  }
-  return stripOpenVerb(input).length > 0;
+  const originalDomain = /车控|导航|地图|空调|车窗|车门|天窗|座椅|车灯|音量|收音机|蓝牙|电话|设置|壁纸|主题|天气|媒体|音乐|播放/;
+  if (originalDomain.test(intentName)) return false;
+  const requested = stripOpenVerb(input.trim());
+  if (!requested || isOriginalHandledName(requested)) return false;
+  if (!originalDomain.test(input)) return true;
+  // 原话涉及系统功能时，不能用包含关系猜应用；允许明确点名的第三方应用。
+  const name = normalizeName(requested);
+  if (/^(车辆|系统|车载|本地|在线)?(车控|导航|地图|空调|车窗|车门|天窗|座椅|车灯|音量|收音机|蓝牙|电话|设置|壁纸|主题|天气|媒体|音乐|播放)(界面|功能|设置|模式)?$/.test(name)) return false;
+  return apps.some((app) => !isOriginalHandledName(app.label)
+    && (app.normalizedLabel === name || app.packageName === requested
+      || app.packageName === NAME_ALIASES[name]));
 }
 
 /**
@@ -469,16 +476,16 @@ function hookDispatchEntry(apps: LaunchableApp[]): void {
           const skill = String(root.optString("skill", ""));
           if (intentName.length > 0 || input.length > 0) {
             log(`dispatch_intent skill="${skill}" intent="${intentName}" input="${input}"`);
-            if (isPatchEnabled() && isOpenAppIntent(intentName, input)) {
+            if (isPatchEnabled() && isOpenAppIntent(intentName, input, apps)) {
               const requested = stripOpenVerb(input);
               const app = resolveRequestedApp(requested, apps);
-              if (app !== null) {
+              if (app !== null && !isOriginalHandledName(app.label)) {
                 log(`dispatch_takeover intent="${intentName}" input="${input}"`
                   + ` -> ${app.packageName}/${app.className}`);
                 if (launchApp(app, "dispatch_takeover")) {
                   return; // 已接管，跳过原厂分发（原厂对该意图无处理）
                 }
-              } else {
+              } else if (app === null) {
                 log(`dispatch_takeover_miss input="${input}"`);
               }
             }

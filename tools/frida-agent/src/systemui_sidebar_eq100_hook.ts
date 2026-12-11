@@ -85,6 +85,8 @@ let retryAfter = 0;
 let configReceiver: any = null;
 let clickListener: any = null;
 let pollRunnable: any = null;
+let verifyRunnable: any = null;
+let pendingVerify: { items: F510cSidebarItem[]; hash: string; reason: string } | null = null;
 const snapshots = new Map<string, Snapshot>();
 const customPanels = new Map<string, any>();
 const appliedItems = new Map<string, F510cSidebarItem>();
@@ -122,7 +124,15 @@ function readProperty(name: string): string {
 
 function writeProperty(name: string, value: unknown): void {
   try {
-    SystemProperties.set(name, shortValue(value));
+    let text = "";
+    let bytes = 0;
+    for (const ch of safeString(value).replace(/[\r\n]+/g, " ")) {
+      const cp = ch.codePointAt(0)!;
+      bytes += cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 4;
+      if (bytes > 90 || text.length + ch.length > 88) break;
+      text += ch;
+    }
+    SystemProperties.set(name, text);
   } catch (error) {
     log(`property_write_failed name=${name} error=${shortValue(error)}`);
   }
@@ -270,6 +280,7 @@ function currentRoot(): any | null {
 }
 
 function clearRuntimeState(): void {
+  pendingVerify = null;
   mainRoot = null;
   mainContainer = null;
   snapshots.clear();
@@ -596,6 +607,7 @@ function restoreSnapshot(snapshot: Snapshot): void {
 }
 
 function restoreOriginal(): void {
+  pendingVerify = null;
   if (!applied || mainContainer === null || snapshots.size !== BUILTIN_IDS.length) return;
   applying = true;
   try {
@@ -643,7 +655,8 @@ function renderedConfigCurrent(items: F510cSidebarItem[]): boolean {
       log(`drift_detail image_missing index=${index} id=${item.id}`);
       return false;
     }
-    const imageParams = image.getLayoutParams();
+    const panelParams = panel.getLayoutParams();
+    if (panelParams === null) return false;
     const attached = mainRoot !== null && Boolean(mainRoot.isShown());
     const panelHasBounds = !item.visible || !attached
       || Number(panel.getWidth()) > 0 && Number(panel.getHeight()) > 0;
@@ -653,14 +666,14 @@ function renderedConfigCurrent(items: F510cSidebarItem[]): boolean {
     const actualVisibility = Number(panel.getVisibility());
     const expectedVisibility = item.visible
       ? Number(View.VISIBLE.value) : Number(View.GONE.value);
-    const imageParamWidth = Number(imageParams.width.value);
-    const imageParamHeight = Number(imageParams.height.value);
+    const panelParamWidth = Number(panelParams.width.value);
+    const panelParamHeight = Number(panelParams.height.value);
     if (actualId !== item.id || actualVisibility !== expectedVisibility
-        || imageParamWidth !== expectedIconSize || imageParamHeight !== expectedIconSize
+        || panelParamWidth !== expectedIconSize || panelParamHeight !== expectedIconSize
         || !panelHasBounds || !imageHasBounds) {
       log(`drift_detail index=${index} expected_id=${item.id} actual_id=${actualId}`
         + ` visibility=${actualVisibility}/${expectedVisibility}`
-        + ` image_params=${imageParamWidth}x${imageParamHeight}/${expectedIconSize}`
+        + ` panel_params=${panelParamWidth}x${panelParamHeight}/${expectedIconSize}`
         + ` panel=${panel.getWidth()}x${panel.getHeight()}`
         + ` image=${image.getWidth()}x${image.getHeight()}`);
       return false;
@@ -729,13 +742,10 @@ function applyConfig(reason: string, expectedHash = ""): void {
     markState("installed");
     log(`apply_complete reason=${reason} hash=${actualHash} items=${summary.total}`
       + ` visible=${summary.visible} custom=${summary.custom}`);
-    applyStage = "register_verify";
-    const VerifyRunnable = Java.registerClass({
-      name: `com.lingfans.frida.SidebarF510cVerify_${Process.id}_${Date.now()}`,
-      implements: [Java.use("java.lang.Runnable")],
-      methods: { run(): void { verifyRendered(parsed.items, actualHash, reason); } },
-    });
-    mainHandler.postDelayed(VerifyRunnable.$new(), 300);
+    applyStage = "schedule_verify";
+    mainHandler.removeCallbacks(verifyRunnable);
+    pendingVerify = { items: parsed.items, hash: actualHash, reason };
+    mainHandler.postDelayed(verifyRunnable, 300);
   } catch (error) {
     if (applied) restoreOriginal();
     retryAfter = Date.now() + 3000;
@@ -783,6 +793,20 @@ function poll(): void {
 }
 
 function registerCallbacks(): void {
+  verifyRunnable = Java.registerClass({
+    name: `com.lingfans.frida.SidebarEq100Verify_${Process.id}`,
+    implements: [Java.use("java.lang.Runnable")],
+    methods: {
+      run(): void {
+        const task = pendingVerify;
+        pendingVerify = null;
+        if (task !== null) {
+          try { verifyRendered(task.items, task.hash, task.reason); }
+          catch (error) { log(`verify_failed error=${shortValue(error)}`); }
+        }
+      },
+    },
+  }).$new();
   clickListener = Java.registerClass({
     name: `com.lingfans.frida.SidebarF510cClick_${Process.id}`,
     implements: [Java.use("android.view.View$OnClickListener")],
@@ -819,19 +843,20 @@ function registerCallbacks(): void {
   }).$new();
   contextRef.registerReceiver(configReceiver, IntentFilter.$new(CONFIG_CHANGED_ACTION));
 
+  const recreateRunnable = Java.registerClass({
+    name: `com.lingfans.frida.SidebarEq100Recreate_${Process.id}`,
+    implements: [Java.use("java.lang.Runnable")],
+    methods: {
+      run(): void {
+        clearRuntimeState();
+        applyConfig("init_view");
+      },
+    },
+  }).$new();
   const initView = SidebarManager.initView.overload("android.content.Context");
   initView.implementation = function (context: any): void {
     initView.call(this, context);
-    mainHandler.post(Java.registerClass({
-      name: `com.lingfans.frida.SidebarF510cRecreate_${Process.id}_${Date.now()}`,
-      implements: [Java.use("java.lang.Runnable")],
-      methods: {
-        run(): void {
-          clearRuntimeState();
-          applyConfig("init_view");
-        },
-      },
-    }).$new());
+    mainHandler.post(recreateRunnable);
   };
 
   const PollRunnable = Java.registerClass({
