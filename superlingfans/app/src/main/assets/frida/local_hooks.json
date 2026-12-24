@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-2b7dd6c2072ec758",
+  "buildId": "local-a399baad405bed08",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -1862,6 +1862,43 @@
       ]
     },
     {
+      "featureId": "sr_zoom_hook",
+      "variantId": "f410s",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "F410S"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.sr_zoom",
+          "runtimeContractId": "runtime.sr_zoom.ea543535099b535a",
+          "optional": false,
+          "scriptId": "sr_zoom_f410s_hook",
+          "script": {
+            "scriptId": "sr_zoom_f410s_hook",
+            "assetPath": "frida/sr_zoom_f410s_hook.js",
+            "runtimeVersion": "opensource-sr_zoom_f410s_hook@c1761d53e28c5d06",
+            "bytes": 7442,
+            "sha256": "d27853c9231e209f4b8b337f0a409d40cd10c3397bbf4f3b630f442406dc6699",
+            "planBindings": [
+              "plan.sr_zoom|runtime.sr_zoom.ea543535099b535a"
+            ]
+          }
+        }
+      ]
+    },
+    {
       "featureId": "install_confirm_assist_hook",
       "variantId": "f410s",
       "highRisk": false,
@@ -2744,6 +2781,43 @@
             "sha256": "2a8bf8d5032d296cf450e4998f44ccfc1de6874c8ba29fdf9ab1e0234f563a6f",
             "planBindings": [
               "plan.original_launcher_hook|runtime.original_launcher_hook.7b5d661bad73b88d"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "featureId": "reverse_line_hook",
+      "variantId": "bingo_series",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "BINGO_SERIES"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.reverse_line_bingo",
+          "runtimeContractId": "runtime.reverse_line_bingo.5f0c2e8a1b7d3c94",
+          "optional": false,
+          "scriptId": "reverse_line_bingo_hook",
+          "script": {
+            "scriptId": "reverse_line_bingo_hook",
+            "assetPath": "frida/reverse_line_bingo_hook.js",
+            "runtimeVersion": "opensource-reverse_line_bingo_hook@73228494a24e3a49",
+            "bytes": 2699,
+            "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
+            "planBindings": [
+              "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
             ]
           }
         }
@@ -6160,43 +6234,6 @@
           }
         }
       ]
-    },
-    {
-      "featureId": "reverse_line_hook",
-      "variantId": "bingo_series",
-      "highRisk": false,
-      "compatibility": {
-        "models": [
-          "BINGO_SERIES"
-        ],
-        "sdkInts": [
-          28
-        ],
-        "displayIds": [
-          "PREVIEW_ANY"
-        ],
-        "systemVersionCodes": [
-          "PREVIEW_ANY"
-        ]
-      },
-      "plans": [
-        {
-          "planId": "plan.reverse_line_bingo",
-          "runtimeContractId": "runtime.reverse_line_bingo.5f0c2e8a1b7d3c94",
-          "optional": false,
-          "scriptId": "reverse_line_bingo_hook",
-          "script": {
-            "scriptId": "reverse_line_bingo_hook",
-            "assetPath": "frida/reverse_line_bingo_hook.js",
-            "runtimeVersion": "opensource-reverse_line_bingo_hook@73228494a24e3a49",
-            "bytes": 2699,
-            "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
-            "planBindings": [
-              "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
-            ]
-          }
-        }
-      ]
     }
   ],
   "scripts": [
@@ -7939,6 +7976,16 @@
       "sha256": "aa0a4dccd4c773014a66fd489b2eb325f1a3f31e888e96b4fe61015f4f8e5ee4",
       "planBindings": [
         "plan.reverse_line_bingo|runtime.reverse_line_bingo.5f0c2e8a1b7d3c94"
+      ]
+    },
+    {
+      "scriptId": "sr_zoom_f410s_hook",
+      "assetPath": "frida/sr_zoom_f410s_hook.js",
+      "runtimeVersion": "opensource-sr_zoom_f410s_hook@c1761d53e28c5d06",
+      "bytes": 7442,
+      "sha256": "d27853c9231e209f4b8b337f0a409d40cd10c3397bbf4f3b630f442406dc6699",
+      "planBindings": [
+        "plan.sr_zoom|runtime.sr_zoom.ea543535099b535a"
       ]
     }
   ]
