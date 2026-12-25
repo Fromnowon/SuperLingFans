@@ -17,7 +17,7 @@ public final class HookFeaturePresentationTest {
     @Test
     public void everyCatalogFeatureHasCompletePresentationWithoutOrphanIds() {
         Set<String> catalogIds = new LinkedHashSet<>();
-        assertEquals(36, HookCatalog.all().size());
+        assertEquals(37, HookCatalog.all().size());
 
         for (HookCatalog.Feature feature : HookCatalog.all()) {
             catalogIds.add(feature.id);
@@ -44,11 +44,11 @@ public final class HookFeaturePresentationTest {
 
         assertTrue(json.startsWith("["));
         assertTrue(json.endsWith("]"));
-        assertEquals(36, catalog.length());
-        assertEquals(36, occurrences(json, "\"intro\":"));
-        assertEquals(36, occurrences(json, "\"highlights\":"));
-        assertEquals(36, occurrences(json, "\"bestFor\":"));
-        assertEquals(36, occurrences(json, "\"notice\":"));
+        assertEquals(37, catalog.length());
+        assertEquals(37, occurrences(json, "\"intro\":"));
+        assertEquals(37, occurrences(json, "\"highlights\":"));
+        assertEquals(37, occurrences(json, "\"bestFor\":"));
+        assertEquals(37, occurrences(json, "\"notice\":"));
         assertEquals(0, occurrences(json, "\"previewAsset\":"));
         for (int index = 0; index < catalog.length(); index++) {
             JSONObject feature = catalog.getJSONObject(index);

@@ -12,7 +12,8 @@ const manifestPath = path.join(toolDir, "hooks.manifest.json");
 const localManifestPath = path.join(
   repoRoot, "superlingfans", "app", "src", "main", "assets", "frida", "local_hooks.json");
 const sl1CipherPath = path.join(repoRoot, "tools", "superlingfans-release", "sl1_cipher.py");
-const fridaCompilePath = path.join(toolDir, "node_modules", ".bin", "frida-compile.cmd");
+const fridaCompilePath = path.join(toolDir, "node_modules", ".bin",
+  process.platform === "win32" ? "frida-compile.cmd" : "frida-compile");
 const managedOutputBannerPattern =
   /\n\/\* LINGFANS_SCRIPT_ID: .*?\*\/\n\/\* LINGFANS_RUNTIME_VERSION: .*?\*\/(?:\n\/\* LINGFANS_PLAN_BINDING: .*?\*\/)*\n?$/s;
 const compileLogHeaderPattern = /^📦\r?\n\d+ \/src\/[^\r\n]+\r?\n✄\r?\n/;
@@ -247,7 +248,8 @@ function exportContracts() {
   const logPath = path.join(directory, "gradle.log");
   fs.mkdirSync(directory, { recursive: true });
   const gradleRoot = path.join(repoRoot, "superlingfans");
-  const gradlew = path.join(gradleRoot, "gradlew.bat");
+  const gradlew = path.join(gradleRoot,
+    process.platform === "win32" ? "gradlew.bat" : "gradlew");
   try {
     runGradleToLog([":app:testDebugUnitTest",
       "--tests", "com.zzh.superlingfans.hook.HookCatalogContractTest",
@@ -274,12 +276,20 @@ function runGradleToLog(args, options) {
   // 因此标准流统一重定向到日志文件，并用 --no-daemon 保证结束后没有残留进程持有句柄。
   const logFd = fs.openSync(options.logPath, "w");
   try {
-    execFileSync("cmd.exe", ["/c", toWindowsPath(options.gradlew),
-      "--no-daemon", "--console=plain", ...args], {
-      cwd: options.cwd,
-      env: options.env,
-      stdio: ["ignore", logFd, logFd],
-    });
+    const argsOnPlatform = ["--no-daemon", "--console=plain", ...args];
+    if (process.platform === "win32") {
+      execFileSync("cmd.exe", ["/c", toWindowsPath(options.gradlew), ...argsOnPlatform], {
+        cwd: options.cwd,
+        env: options.env,
+        stdio: ["ignore", logFd, logFd],
+      });
+    } else {
+      execFileSync(toWindowsPath(options.gradlew), argsOnPlatform, {
+        cwd: options.cwd,
+        env: options.env,
+        stdio: ["ignore", logFd, logFd],
+      });
+    }
   } finally {
     fs.closeSync(logFd);
     const text = fs.readFileSync(options.logPath, "utf8");
@@ -291,10 +301,14 @@ function runGradleToLog(args, options) {
 
 function cleanupExportedContracts(directory) {
   if (!fs.existsSync(directory)) return;
-  execFileSync("cmd.exe", ["/c", "rmdir", "/s", "/q", toWindowsPath(directory)], {
-    cwd: repoRoot,
-    stdio: "pipe",
-  });
+  if (process.platform === "win32") {
+    execFileSync("cmd.exe", ["/c", "rmdir", "/s", "/q", toWindowsPath(directory)], {
+      cwd: repoRoot,
+      stdio: "pipe",
+    });
+    return;
+  }
+  fs.rmSync(directory, { recursive: true, force: true });
 }
 
 function loadContractBindings(contractsPath) {
@@ -425,6 +439,10 @@ function toWindowsPath(linuxPath) {
   if (process.platform === "win32") {
     return path.win32.normalize(linuxPath);
   }
+  // Windows 侧构建使用 WSL 时仍走 wslpath；macOS / 原生 Linux 直接使用原路径。
+  const isWsl = process.platform === "linux" && fs.existsSync("/proc/version")
+    && fs.readFileSync("/proc/version", "utf8").includes("Microsoft");
+  if (!isWsl) return linuxPath;
   return execFileSync("wslpath", ["-w", linuxPath], {
     encoding: "utf8",
   }).trim();
@@ -465,20 +483,28 @@ async function buildHook(hook, localAssetPath = "") {
     compiledOutputPath = temporaryFile;
   }
 
-  const compileCommand = [
-    toWindowsPath(fridaCompilePath),
+  const compileArgs = [
     toWindowsPath(sourcePath),
     "-o",
     toWindowsPath(compiledOutputPath),
     ...hook.compileOptions
-  ].join(" ");
+  ];
 
   try {
-    await spawnProcessWithRetries("cmd.exe", ["/c", compileCommand], {
-      cwd: repoRoot,
-      attempts: 3,
-      label: hook.id,
-    });
+    if (process.platform === "win32") {
+      const compileCommand = [toWindowsPath(fridaCompilePath), ...compileArgs].join(" ");
+      await spawnProcessWithRetries("cmd.exe", ["/c", compileCommand], {
+        cwd: repoRoot,
+        attempts: 3,
+        label: hook.id,
+      });
+    } else {
+      await spawnProcessWithRetries(toWindowsPath(fridaCompilePath), compileArgs, {
+        cwd: repoRoot,
+        attempts: 3,
+        label: hook.id,
+      });
+    }
 
     const compiledText = fs.readFileSync(compiledOutputPath, "utf8");
     const compiledCanonical = normalizeCompiledJavascript(
@@ -511,8 +537,12 @@ async function buildHook(hook, localAssetPath = "") {
     }
   } finally {
     if (temporaryFile !== null && fs.existsSync(temporaryFile)) {
-      execFileSync("cmd.exe", ["/c", "del", "/q", toWindowsPath(temporaryFile)],
-        { cwd: repoRoot, stdio: "pipe" });
+      if (process.platform === "win32") {
+        execFileSync("cmd.exe", ["/c", "del", "/q", toWindowsPath(temporaryFile)],
+          { cwd: repoRoot, stdio: "pipe" });
+      } else {
+        fs.unlinkSync(temporaryFile);
+      }
     }
   }
 

@@ -122,6 +122,18 @@ final class HookVehiclePlans {
             .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
             .waiting("等待智能泊车")
             .build();
+    static final HookPlan SR_ZOOM_F410S = plan(
+            "sr_zoom_f410s_hook", "com.dji.autoivi")
+            .props("debug.lf.sr_zoom_state", "debug.lf.sr_zoom_pid",
+                    "debug.lf.sr_zoom_version")
+            .mode("debug.lf.sr_zoom_mode", "f410s")
+            .profile("debug.lf.sr_zoom_profile", "F410S")
+            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__",
+                    "mode=f410s")
+            .diagnosticTag("LINGFANS_SR")
+            .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
+            .waiting("等待智能行车")
+            .build();
     static final HookPlan HVAC_HUAQIN = plan(
             "hvac_popup_huaqin_hook", "com.car.sgmw.hvac")
             .props("debug.lf.hvac_popup_hook_state", "debug.lf.hvac_popup_hook_pid",
