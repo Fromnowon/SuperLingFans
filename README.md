@@ -1,6 +1,6 @@
 <div align="center">
 
-# 超级菱粉 · SuperLingFans `v1.0.7`
+# 超级菱粉 · SuperLingFans `v1.0.8`
 
 **面向五菱 / 宝骏系车机的纯本地离线、零外部桌面依赖的 Android 原生开源增强基座**
 
@@ -8,7 +8,7 @@
 [![高危警告](https://img.shields.io/badge/%E9%AB%98%E5%8D%B1%E8%AD%A6%E5%91%8A-%E4%BF%AE%E6%94%B9%E8%BD%A6%E6%9C%BA%E8%BF%90%E8%A1%8C%E6%97%B6%20%C2%B7%20%E4%BD%BF%E7%94%A8%E5%90%8E%E6%9E%9C%E8%87%AA%E8%B4%9F-dc2626?style=for-the-badge&labelColor=1e293b)](#使用前必读)
 [![开源基座](https://img.shields.io/badge/%E5%BC%80%E6%BA%90%E5%9F%BA%E5%BA%A7-%E6%AC%A2%E8%BF%8E%E5%AE%9E%E8%BD%A6%20PR%20%C2%B7%20%E9%BC%93%E5%8A%B1%E9%85%8D%E5%90%88%20AI%20%E8%87%AA%E8%A1%8C%E4%BF%AE%E5%A4%8D-4f46e5?style=for-the-badge&labelColor=1e293b)](#参与贡献推荐配合-ai-协作修复)
 
-![Version](https://img.shields.io/badge/Version-v1.0.7-2563eb?style=flat)
+![Version](https://img.shields.io/badge/Version-v1.0.8-2563eb?style=flat)
 ![License](https://img.shields.io/badge/License-GPL--3.0-0d9488?style=flat)
 ![Android](https://img.shields.io/badge/Android-9%20~%2013%20(API%2028%2B)-15803d?style=flat)
 ![运行模式](https://img.shields.io/badge/%E8%BF%90%E8%A1%8C%E6%A8%A1%E5%BC%8F-%E7%BA%AF%E6%9C%AC%E5%9C%B0%E7%A6%BB%E7%BA%BF-0284c7?style=flat)
@@ -26,15 +26,16 @@
 
 | 版本 | 更新重点（车主速览） |
 | --- | --- |
-| **[`v1.0.7`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.7)**（最新） | 新增**宝骏云海智驾版（F410S）智驾 SR 转向灯自动缩放**（感谢 `@dploop`）：在智能行车 SR 界面打左/右转向灯时，自动平滑缩小 SR 画面并向对应侧偏移视野，方便看清侧方盲区与周边路况，打双闪时仅缩小不偏移，灭灯后平滑恢复原视角；同时兼容 macOS / Linux 环境构建插件，方便更多开发者参与贡献。 |
+| **[`v1.0.8`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.8)**（最新） | 新增**「外设与钥匙 → 菱粉蓝牙钥匙」**独立原生外设模块（感谢 `@hanwei87`）：支持车机 USB 直连 ESP32-C3 / ESP32-S3 蓝牙钥匙板一键在线刷机与无损升级、直连五菱账号写入本车钥匙密钥、靠近无感解锁感应调参、HID 模式切换及防盗配对管理；不影响原有全部纯本地车机增强插件。 |
+| **[`v1.0.7`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.7)** | 新增**宝骏云海智驾版（F410S）智驾 SR 转向灯自动缩放**（感谢 `@dploop`）：在智能行车 SR 界面打左/右转向灯时，自动平滑缩小 SR 画面并向对应侧偏移视野，方便看清侧方盲区与周边路况，打双闪时仅缩小不偏移，灭灯后平滑恢复原视角；同时兼容 macOS / Linux 环境构建插件，方便更多开发者参与贡献。 |
 | **[`v1.0.6`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.6)** | **缤果 Plus 语音导航与换屏倒车辅助线适配**（感谢 `@Hnajol`）：优化**小菱高德导航**，兼容多系统版本，支持可选“直接开始导航”或“先展示候选地点列表”，后台静默搜路不闪出原车地图且画中画小窗不被顶成全屏；新增**倒车辅助线适配**，修复换装 1920×1080 大屏后倒车辅助线偏小偏左的问题（原厂 720P 屏自动跳过）。 |
-| **[`v1.0.5`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.5)** | 新增**宝骏云海智驾版（F410S）泊车多视角显示**（感谢 `@dploop`）：在智能泊车界面双击屏幕即可切换打开多视角全景画面（含后轮侧视角），再次双击恢复默认画面，弥补原车 360 全景无后轮侧画面的不足。 |
 
 <details>
-<summary>展开查看更早版本更新记录（v1.0.4 ~ v1.0.0）</summary>
+<summary>展开查看更早版本更新记录（v1.0.5 ~ v1.0.0）</summary>
 
 | 版本 | 更新重点（车主速览） |
 | --- | --- |
+| **[`v1.0.5`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.5)** | 新增**宝骏云海智驾版（F410S）泊车多视角显示**（感谢 `@dploop`）：在智能泊车界面双击屏幕即可切换打开多视角全景画面（含后轮侧视角），再次双击恢复默认画面，弥补原车 360 全景无后轮侧画面的不足。 |
 | **[`v1.0.4`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.4)** | **云朵 EQ100 深度实车适配**（感谢 `@jingfan2646`）：修复**保持不下电**（拦截下电提醒）、**高德地图沉浸全屏**、**改造主页键**底栏显示异常、**侧栏自定义**、**原厂地图全屏**去白边及**语音导航/打开第三方应用**，下线 EQ100 不支持的 360 车速解锁；**通用优化**：界面仅显示本车支持的插件，悬浮窗按钮支持拖拽位置记忆。 |
 | **[`v1.0.3(fix)`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.3%28fix%29)** | 紧急修复 `v1.0.3` 打包异常导致全部插件无法开启（提示脚本不可用）的问题（感谢 `@Hnajol`）。 |
 | **[`v1.0.3`](https://github.com/Fromnowon/SuperLingFans/releases/tag/v1.0.3)** | 新增**开机 5 秒防卡死倒计时弹窗**（重启后可一键强制关闭，防止异常插件影响进系统）；新增**缤果 Plus** 小菱语音导航跳转高德车机版（感谢 `@Hnajol`）。 |
@@ -199,6 +200,13 @@
 
 </details>
 
+<details>
+<summary><strong>7. 外设与钥匙（独立原生模块）</strong></summary>
+
+- **菱粉蓝牙钥匙**（独立原生模块）：支持车机 USB 直连 ESP32-C3 / ESP32-S3 蓝牙钥匙开发板一键刷机与无损升级、登录五菱账号拉取并写入本车密钥（不落盘账号密码）、靠近无感解锁调参、HID 模式切换、防盗配对管理及黑匣子日志查看。
+
+</details>
+
 ---
 
 ## 工作原理与权限说明
@@ -222,7 +230,7 @@ SuperLingFansGuardianService + SafetyModePolicy (开机恢复与连续崩溃安�
 > [!NOTE]
 > **网络与系统行为透明披露**
 >
-> - **离线优先与可选网络**：所有插件脚本、注入器与控制逻辑均为纯本地运行，**不含任何云端下发、远程控车或数据统计上报**。APK 声明的 `INTERNET` 权限仅用于“底栏三方音乐”的可选专辑封面与歌词拉取（酷狗封面 CDN、网易云音乐公开歌词接口 `music.163.com` 及公共 HTTP DNS），断网不影响任何核心功能。
+> - **离线优先与可选网络**：所有车机 Hook 插件脚本、注入器与控制逻辑均为纯本地运行，断网不影响任何核心增强功能。APK 声明的 `INTERNET` 权限仅用于：① “底栏三方音乐”的可选专辑封面与歌词拉取（酷狗封面 CDN、网易云音乐公开歌词接口 `music.163.com` 及公共 HTTP DNS）；② 主动使用可选独立模块「外设与钥匙 → 菱粉蓝牙钥匙」时按需同步外设说明/固件及直连五菱官方接口拉取本车蓝牙密钥（不落盘账号密码）。
 > - **回环 ADB 重启提示**：当本机 `5557` 端口不可达或非 root 会话时，应用会写入车机 ADB 属性并单次重启 `adbd`，期间可能导致外部无线 ADB 连接短暂断开，属预期行为。
 
 ### 项目目录结构
@@ -250,6 +258,7 @@ SuperLingFansGuardianService + SafetyModePolicy (开机恢复与连续崩溃安�
 │       │       ├── startup/         # 开机广播与前台守护服务
 │       │       ├── safemode/        # 崩溃归因与安全模式保护
 │       │       ├── ui/              # 原生 View 界面、参数编辑器与避让策略
+│       │       ├── blekey/          # 菱粉蓝牙钥匙外设 USB 刷机与控车协议模块
 │       │       └── steering/ location/ floating/ audio/ artwork/
 │       └── test/                    # 目录、打包完整性与契约单元测试
 └── tools/
