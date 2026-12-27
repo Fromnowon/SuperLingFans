@@ -46,6 +46,8 @@ import java.util.function.Consumer;
 public final class NativeUiHostController {
     static final List<String> GROUPS = Arrays.asList("应用与多窗口", "地图与导航", "界面与弹窗",
             "车辆功能与状态", "方向盘与按键", "语音与小菱", "网络与外设", "权限与维护");
+    static final String GROUP_PERIPHERALS = "外设与钥匙";
+    static final String FEATURE_BLE_KEY = "lingfen_ble_key";
     static final List<String> ATTENTION = Arrays.asList("FAILED", "SCRIPT_UNAVAILABLE",
             "PROCESS_RESTART_REQUIRED", "SYSTEM_RESTART_REQUIRED",
             "CLEAR_PENDING", "RESTORE_PENDING", "RESTART_REQUIRED", "WAITING_PROCESS",
@@ -70,6 +72,7 @@ public final class NativeUiHostController {
     final SuperLingFansRuntime.StateListener runtimeListener = snapshot -> requestRender();
     NativeViews ui;
     NativeFeatureEditors editors;
+    BleKeyPanel bleKeyPanel;
     FrameLayout root;
     LinearLayout page;
     JSONObject state = new JSONObject();
@@ -108,6 +111,7 @@ public final class NativeUiHostController {
         activity.setContentView(root);
         windowController.configureContentInsets(page);
         editors = new NativeFeatureEditors(this);
+        bleKeyPanel = new BleKeyPanel(this);
         page.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             boolean small = (r - l) / activity.getResources().getDisplayMetrics().density < 1500;
             if (compact != small) { compact = small; lastRender = ""; render(); }
@@ -131,6 +135,7 @@ public final class NativeUiHostController {
     public void onConfigurationChanged() {
         closeDialog();
         ui = new NativeViews(activity);
+        if (bleKeyPanel != null) bleKeyPanel.invalidateTheme();
         lastRender = ""; render(); requestRender();
     }
 
@@ -143,6 +148,7 @@ public final class NativeUiHostController {
     public void destroy() {
         destroyed = true; visible = false;
         closeDialog();
+        if (bleKeyPanel != null) bleKeyPanel.destroy();
         main.removeCallbacksAndMessages(null);
         runtime.removeStateListener(runtimeListener);
         router.shutdown(); worker.shutdownNow(); callbacks.clear();
@@ -217,7 +223,7 @@ public final class NativeUiHostController {
         for (Map.Entry<String, ScrollView> entry : scrolls.entrySet())
             scrollPositions.put(entry.getKey(), entry.getValue().getScrollY());
         scrolls.clear();
-        if (!category.equals("overview")) {
+        if (!category.equals("overview") && !category.equals(GROUP_PERIPHERALS)) {
             JSONObject current = find(selectedId);
             if (inCategory(category).isEmpty() || current == null || !category.equals(current.optString("group"))) { category = "overview"; selectedId = ""; }
         }
@@ -245,10 +251,22 @@ public final class NativeUiHostController {
             if (!items.isEmpty()) navButton(nav, group, String.valueOf(items.size()), group,
                     category.equals(group), () -> selectCategory(group));
         }
+        navButton(nav, GROUP_PERIPHERALS, "1", GROUP_PERIPHERALS,
+                category.equals(GROUP_PERIPHERALS), () -> selectCategory(GROUP_PERIPHERALS));
         workspace.addView(scroll("primary", nav), new LinearLayout.LayoutParams(ui.px(compact ? 212 : 252), -1));
         ui.gap(workspace, compact ? 20 : 24);
         if (category.equals("overview")) renderOverview(workspace);
-        else {
+        else if (category.equals(GROUP_PERIPHERALS)) {
+            LinearLayout secondary = ui.column(); ui.pad(secondary, 12, 20, 12, 12);
+            secondary.setBackground(ui.background(ui.surface, 6));
+            secondary.setElevation(ui.px(1));
+            secondary.addView(ui.label(GROUP_PERIPHERALS, 18, ui.muted, true)); ui.space(secondary, 12);
+            navButton(secondary, "菱粉蓝牙钥匙", "", FEATURE_BLE_KEY, true, () -> selectCategory(GROUP_PERIPHERALS));
+            workspace.addView(scroll("secondary-" + GROUP_PERIPHERALS, secondary),
+                    new LinearLayout.LayoutParams(ui.px(compact ? 270 : 300), -1));
+            ui.gap(workspace, compact ? 20 : 24);
+            if (bleKeyPanel != null) bleKeyPanel.attachTo(workspace);
+        } else {
             List<JSONObject> items = inCategory(category);
             if (find(selectedId) == null && !items.isEmpty()) selectedId = items.get(0).optString("id");
             LinearLayout secondary = ui.column(); ui.pad(secondary, 12, 20, 12, 12);
@@ -894,7 +912,7 @@ public final class NativeUiHostController {
         TextView title = ui.label(label, 24, selected ? ui.accent : ui.text, selected);
         title.setMaxLines(2); title.setEllipsize(TextUtils.TruncateAt.END); row.addView(title, weight());
         if (!count.isEmpty()) { ui.gap(row, 8); row.addView(ui.label(count, 18, count.equals("●") ? ui.control : ui.muted, false)); }
-        ui.clickable(row, selected ? (GROUPS.contains(tag) || tag.equals("overview") ?
+        ui.clickable(row, selected ? (GROUPS.contains(tag) || tag.equals("overview") || tag.equals(GROUP_PERIPHERALS) ?
                 (ui.dark ? ui.selected : NativeViews.color("#D7E6F9")) : ui.selected) : Color.TRANSPARENT, 4, 4, action); parent.addView(row); ui.space(parent, 0);
     }
 
@@ -921,7 +939,16 @@ public final class NativeUiHostController {
         }
         return values;
     }
-    void selectCategory(String value) { category = value; List<JSONObject> list = inCategory(value); selectedId = list.isEmpty() ? "" : list.get(0).optString("id"); render(); }
+    void selectCategory(String value) {
+        category = value;
+        if (GROUP_PERIPHERALS.equals(value)) {
+            selectedId = FEATURE_BLE_KEY;
+        } else {
+            List<JSONObject> list = inCategory(value);
+            selectedId = list.isEmpty() ? "" : list.get(0).optString("id");
+        }
+        render();
+    }
     void selectFeature(String id) { JSONObject f = find(id); if (f == null) return; selectedId = id; category = f.optString("group"); render(); }
     int tone(JSONObject f) { return f.optString("state").equals("RUNNING") ? ui.success : ATTENTION.contains(f.optString("state")) ? ui.warning : ui.muted; }
     static String stateLabel(JSONObject f) {
