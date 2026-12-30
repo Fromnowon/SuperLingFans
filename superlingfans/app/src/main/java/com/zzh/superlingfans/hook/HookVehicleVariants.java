@@ -9,7 +9,10 @@ import androidx.annotation.Nullable;
 import com.zzh.superlingfans.BuildConfig;
 import com.zzh.superlingfans.hook.HookCatalog.Variant;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 
 /** Resolves vehicle function and status plans for the selected vehicle. */
 final class HookVehicleVariants {
@@ -72,7 +75,33 @@ final class HookVehicleVariants {
 
     @Nullable
     static Variant resolveSrZoom(@NonNull VehicleProfileResolver.Profile profile) {
-        return isModel(profile, "F410S") ? new Variant(SR_ZOOM_F410S) : null;
+        return isModel(profile, "F410S") ? new Variant(SR_ZOOM_F410S,
+                "range_slider", "sr_zoom_blink_scale",
+                "打灯缩放强度：0% 为 App 原始默认比例，100% 为当前打灯缩放比例",
+                SrZoomBlinkScaleBehavior.DEFAULT_PCT, SrZoomBlinkScaleBehavior.DEFAULT_PCT,
+                srZoomBlinkOptions(), "打灯缩放强度", "%") : null;
+    }
+
+    static List<HookCatalog.Option> srZoomBlinkOptions() {
+        List<HookCatalog.Option> list = new ArrayList<>();
+        for (int i = 0; i <= 100; i++) {
+            list.add(new HookCatalog.Option(String.valueOf(i), i + "%", ""));
+        }
+        return Collections.unmodifiableList(list);
+    }
+
+    @Nullable
+    static Variant resolveDvrUsbQuota(@NonNull VehicleProfileResolver.Profile profile) {
+        return isModel(profile, "F410S") ? new Variant(DVR_USB_QUOTA_F410S,
+                "quota_config_dialog", "dvr_usb_quota_config",
+                "配置普通视频、紧急视频与相册的空间占比",
+                DvrUsbQuotaConfig.DEFAULT.toJson(), DvrUsbQuotaConfig.DEFAULT.toJson(),
+                Collections.emptyList()) : null;
+    }
+
+    @Nullable
+    static Variant resolveDvrAudio(@NonNull VehicleProfileResolver.Profile profile) {
+        return isModel(profile, "F410S") ? new Variant(DVR_AUDIO_F410S) : null;
     }
 
     @Nullable

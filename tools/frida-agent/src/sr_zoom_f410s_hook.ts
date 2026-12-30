@@ -34,6 +34,15 @@
  *  debug.lf.sr_zoom_offx_dir    默认 1   1=左灯往左看/右灯往右看；-1=对调
  *  debug.lf.sr_zoom_slot        默认 -1  相机槽位（-1=自动选 canOperate==1）
  *  debug.lf.sr_zoom_off_axis    默认 2   横向轴（0=x,1=y,2=z，本车型为 2）
+ *
+ * 打灯缩放强度参数（超级菱粉「智驾 SR 自动缩放」滑条 0~100%，配置文件热下发，默认 100%）：
+ *  /data/local/tmp/lf_superlingfans_sr_zoom_blink_pct  单行整数 0~100（SLF 注入前写入 / 运行中热更新）
+ *  debug.lf.sr_zoom_blink_pct   脚本实际应用的比例确认值（脚本回写，供 SLF 回读确认，勿手改）
+ *  比例 r = blinkPct / 100：
+ *    打灯目标距离 = baseDist + (targetDist - baseDist) * r
+ *    横向偏移量   = sign * offMag * offDir * r
+ *  0% 时严格等于 App 原始默认（baseDist + 原机位，不缩放不偏移），100% 等于当前打灯完整缩放（26m / 5m）。
+ *  纯原生 libc 读取配置文件，零 Java Bridge，500ms 检查一次；修改配置无需重启进程即可热生效。
  */
 
 const HOOK_VERSION = "__LINGFANS_RUNTIME_VERSION__";
@@ -52,6 +61,8 @@ const PROP_OFFX = "debug.lf.sr_zoom_offx";
 const PROP_OFFX_DIR = "debug.lf.sr_zoom_offx_dir";
 const PROP_SLOT = "debug.lf.sr_zoom_slot";
 const PROP_OFF_AXIS = "debug.lf.sr_zoom_off_axis";
+const PROP_BLINK_PCT = "debug.lf.sr_zoom_blink_pct";
+const BLINK_PCT_CONFIG_PATH = "/data/local/tmp/lf_superlingfans_sr_zoom_blink_pct";
 
 const LATEUPDATE_RVA = 0x1cf1794;
 const LATEUPDATE_PROLOGUE12 = "0860453968000034e1031f2a";
@@ -67,6 +78,10 @@ const libcMod = Process.getModuleByName("libc.so");
 const propGetFn = new NativeFunction(libcMod.getExportByName("__system_property_get")!, "int", ["pointer", "pointer"]);
 const propSetFn = new NativeFunction(libcMod.getExportByName("__system_property_set")!, "int", ["pointer", "pointer"]);
 const openFn = new NativeFunction(libcMod.getExportByName("open")!, "int", ["pointer", "int", "int"]);
+const socketFn = new NativeFunction(libcMod.getExportByName("socket")!, "int", ["int", "int", "int"]);
+const bindFn = new NativeFunction(libcMod.getExportByName("bind")!, "int", ["int", "pointer", "uint"]);
+let srLockFd = -1;
+let srLockAddrMem: NativePointer | null = null;
 const writeFn = new NativeFunction(libcMod.getExportByName("write")!, "long", ["int", "pointer", "ulong"]);
 const readFn = new NativeFunction(libcMod.getExportByName("read")!, "long", ["int", "pointer", "ulong"]);
 const closeFn = new NativeFunction(libcMod.getExportByName("close")!, "int", ["int"]);
@@ -93,6 +108,7 @@ const propNames: { [k: string]: NativePointer } = {};
 for (const k of [
   PROP_STATE, PROP_PID, PROP_VERSION, PROP_MODE, PROP_PROFILE,
   PROP_ENABLED, PROP_DRY_RUN, PROP_DIST, PROP_OFFX, PROP_OFFX_DIR, PROP_SLOT, PROP_OFF_AXIS,
+  PROP_BLINK_PCT,
 ]) {
   propNames[k] = cstr(k);
 }
@@ -118,6 +134,46 @@ function nativeSetPropRaw(name: string, valPtr: NativePointer): void {
   try {
     const np = propNames[name];
     if (np) propSetFn(np, valPtr);
+  } catch (_) {}
+}
+
+// ---------------- 打灯缩放强度（0~100%）配置文件热同步（纯原生 libc 读写，零 Java） ----------------
+const blinkPctConfigPathPtr = cstr(BLINK_PCT_CONFIG_PATH);
+const blinkPctBuf = Memory.alloc(64);
+let blinkPctNow = 100;
+
+function readBlinkPctFromConfigFile(): number | null {
+  try {
+    const fd = openFn(blinkPctConfigPathPtr, O_RDONLY, 0);
+    if (fd < 0) return null;
+    const n = readFn(fd, blinkPctBuf, 32);
+    closeFn(fd);
+    if (n <= 0 || n >= 32) return null;
+    const txt = blinkPctBuf.readUtf8String(Number(n));
+    if (txt === null) return null;
+    const s = txt.trim();
+    if (!/^\d{1,3}$/.test(s)) return null;
+    const v = parseInt(s, 10);
+    if (isNaN(v) || v < 0 || v > 100) return null;
+    return v;
+  } catch (_) {
+    return null;
+  }
+}
+
+function syncBlinkPctFromConfigFile(): void {
+  try {
+    const v = readBlinkPctFromConfigFile();
+    if (v !== null) {
+      if (v !== blinkPctNow || nativeGetProp(PROP_BLINK_PCT, "") !== String(v)) {
+        blinkPctNow = v;
+        nativeSetPropRaw(PROP_BLINK_PCT, cstr(String(v)));
+        fileLog(`blink_pct_updated pct=${v} source=config_file`);
+      }
+    } else if (nativeGetProp(PROP_BLINK_PCT, "") === "") {
+      // 无配置文件时回落到当前内存值（初始默认 100%）并回写确认属性
+      nativeSetPropRaw(PROP_BLINK_PCT, cstr(String(blinkPctNow)));
+    }
   } catch (_) {}
 }
 
@@ -185,6 +241,9 @@ let ctlTimer: any = null;
 let slowTimer: any = null;
 let stopping = false;
 let watchTimer: any = null;
+let pctTimer: any = null;
+let externalMismatchSince = 0;
+let watcherMismatchSince = 0;
 
 // ---------------- Native 挂载 ----------------
 function findIl2cppBase(): NativePointer | null {
@@ -325,11 +384,15 @@ function installHooks(base: NativePointer): boolean {
         if (ctlTimer !== null) { clearInterval(ctlTimer); ctlTimer = null; }
         if (slowTimer !== null) { clearInterval(slowTimer); slowTimer = null; }
         if (watchTimer !== null) { clearInterval(watchTimer); watchTimer = null; }
+        if (pctTimer !== null) { clearInterval(pctTimer); pctTimer = null; }
         for (const l of listeners) { try { l.detach(); } catch (_) {} }
         listeners = [];
+        // 释放单实例锁，使后续 SLF 重新注入能拿到锁并全新挂钩
+        if (srLockFd >= 0) { closeFn(srLockFd); srLockFd = -1; }
         fileLog("hooks_stopped detached all native hooks");
-        // 仅在插件被停用（version 已清空）时清 state，避免覆盖新版本实例刚写入的状态
-        if (nativeGetProp(PROP_VERSION, "") === "") nativeSetPropRaw(PROP_STATE, valEmpty);
+        // 仅当 version 仍属于本实例或已清空时清 state，避免覆盖新版本实例刚写入的状态
+        const vAfter = nativeGetProp(PROP_VERSION, "");
+        if (vAfter === "" || vAfter === HOOK_VERSION) nativeSetPropRaw(PROP_STATE, valEmpty);
         if (logFd >= 0) { closeFn(logFd); logFd = -1; }
       } catch (_) {}
     }
@@ -356,11 +419,15 @@ function installHooks(base: NativePointer): boolean {
         const ver = nativeGetProp(PROP_VERSION, "");
         const stProp = nativeGetProp(PROP_STATE, "");
         if (ver !== HOOK_VERSION || stProp !== "installed") {
+          // 防抖：只有持续 8s 非本实例状态才视为外部停用；热关闭 enabled=0 不进入这里
+          if (externalMismatchSince === 0) externalMismatchSince = now;
+          if (now - externalMismatchSince < 8000) return;
           stopping = true;
           stopStartedAt = now;
           fileLog(`external_stop ver=${ver} state=${stProp} -> restore_and_detach`);
           return;
         }
+        externalMismatchSince = 0;
 
         const enStr = nativeGetProp(PROP_ENABLED, "1");
         const masterEn = enStr !== "0";
@@ -398,12 +465,14 @@ function installHooks(base: NativePointer): boolean {
               if (isFinite(noy)) baseOy = noy;
               if (isFinite(noz)) baseOz = noz;
             }
-            fileLog(`HOLD_BEGIN slot=${chosenSlot} baseDist=${baseDist.toFixed(2)} baseOz=${baseOz.toFixed(2)} lamp=${lampHold}`);
+            fileLog(`HOLD_BEGIN slot=${chosenSlot} baseDist=${baseDist.toFixed(2)} baseOz=${baseOz.toFixed(2)} lamp=${lampHold} blinkPct=${blinkPctNow}`);
             st = 1;
           }
+          // 0% = App 原始默认（baseDist + 原机位），100% = 当前打灯完整缩放，中间按 r 线性插值
+          const r = blinkPctNow / 100.0;
           const sign = lampHold === 1 ? 1 : lampHold === 2 ? -1 : 0;
-          const shift = sign * offMag * offDir;
-          effDist = targetDist;
+          const shift = sign * offMag * offDir * r;
+          effDist = baseDist + (targetDist - baseDist) * r;
           effOx = baseOx + (axis === 0 ? shift : 0);
           effOy = baseOy + (axis === 1 ? shift : 0);
           effOz = baseOz + (axis === 2 ? shift : 0);
@@ -436,7 +505,7 @@ function installHooks(base: NativePointer): boolean {
 
     slowTimer = setInterval(() => {
       try {
-        fileLog(`st=${st} en=${applyEn} lamp=[${leftRawOn},${rightRawOn}] slot=${chosenSlot} cur=${curDistOf(chosenSelf).toFixed(2)} effD=${effDist.toFixed(2)} effZ=${effOz.toFixed(2)}`);
+        fileLog(`st=${st} en=${applyEn} lamp=[${leftRawOn},${rightRawOn}] slot=${chosenSlot} pct=${blinkPctNow} cur=${curDistOf(chosenSelf).toFixed(2)} effD=${effDist.toFixed(2)} effZ=${effOz.toFixed(2)}`);
       } catch (_) {}
     }, 2000);
 
@@ -471,15 +540,50 @@ function reportInstalled(reasonTag: string): void {
 
 // ---------------- 顶层入口（立即返回，确保 lingfans-inject -e 零风险完成 eternalize） ----------------
 (function main() {
-  openLogFile();
-  fileLog(`script_boot pid=${Process.id} ver=${HOOK_VERSION} engine=pure_native_no_java`);
-
-  if (nativeGetProp(PROP_ENABLED, "1") === "0") {
-    fileLog("initial disabled by prop, skip");
-    try { console.log("等待智能行车 sr_zoom_disabled_by_prop"); } catch (_) {}
+  // 跨 Frida Agent 的进程级单实例锁（抽象 Unix socket bind，不依赖 /data/local/tmp 目录写权限）：
+  // 同一进程重复注入时只刷新契约属性与握手输出，不再叠第二套定时器或原生 Hook。
+  let dedupLock = false;
+  try {
+    const globals = globalThis as Record<string, unknown>;
+    if (globals["__lfSrZoomProcessOwner"] === true) {
+      dedupLock = true;
+    } else {
+      const fd = socketFn(1, 1, 0); // AF_UNIX, SOCK_STREAM
+      if (fd >= 0) {
+        const name = "lf_lck_sr_zoom_" + Process.id;
+        const buf = Memory.alloc(110);
+        buf.writeU16(1);
+        buf.add(2).writeU8(0);
+        buf.add(3).writeUtf8String(name);
+        if (bindFn(fd, buf, 2 + 1 + name.length) === 0) {
+          srLockFd = fd;
+          srLockAddrMem = buf;
+          globals["__lfSrZoomProcessOwner"] = true;
+        } else {
+          closeFn(fd);
+          dedupLock = true;
+        }
+      }
+    }
+  } catch (_) {}
+  if (dedupLock) {
+    // 仅同版本重复注入时复用现有实例并刷新状态；异版本不覆盖 version，交 SLF 版本不匹配策略处理
+    if (nativeGetProp(PROP_VERSION, "") === HOOK_VERSION) {
+      writeInstalledProps();
+      const line = `hooks_installed version=${HOOK_VERSION} mode=${HOOK_MODE} profile=${HOOK_PROFILE} engine=pure_native`;
+      try { console.log(line); } catch (_) {}
+      logcatOut(line);
+    }
     return;
   }
 
+  openLogFile();
+  syncBlinkPctFromConfigFile();
+  if (pctTimer === null) pctTimer = setInterval(syncBlinkPctFromConfigFile, 500);
+  fileLog(`script_boot pid=${Process.id} ver=${HOOK_VERSION} engine=pure_native_no_java blinkPct=${blinkPctNow}`);
+
+  // 即使启动时 enabled=0（热关闭）也保持 watcher/挂钩常驻（缩放逻辑内已检查 masterEn），
+  // 这样后续 enabled=1 热开启立即生效，无需重新注入。
   const baseNow = findIl2cppBase();
   if (baseNow !== null && installHooks(baseNow)) {
     reportInstalled("");
@@ -487,18 +591,35 @@ function reportInstalled(reasonTag: string): void {
   }
 
   // libil2cpp.so 尚未加载或晚到：保留纯原生 500ms 监听器，一旦加载立即挂钩并自行上报 installed 属性。
-  // 顶层立刻输出官方等待令牌并返回，lingfans-inject -e 会自行 eternalize 并退出；
-  // 后续属性变为完整匹配后，超级菱粉的 remoteProtocolComplete=true 会自动收敛为 REUSE 并清除中断标记。
   let lastFailLog = 0;
+  let watcherPropRefreshCount = 0;
   watchTimer = setInterval(() => {
     try {
       if (stopping) { if (watchTimer !== null) { clearInterval(watchTimer); watchTimer = null; } return; }
-      // 若超级菱粉已明确停用（version 被清成非本版本且非空，或 enabled=0），自动退出监听器
-      if (nativeGetProp(PROP_ENABLED, "1") === "0") {
-        if (watchTimer !== null) { clearInterval(watchTimer); watchTimer = null; }
-        fileLog("watcher_stop disabled_by_prop");
+      // 外部停用判定加 8s 防抖；确认停用后完整释放定时器、锁 fd 并清空 state（消除僵尸 installed 状态）
+      if (nativeGetProp(PROP_VERSION, HOOK_VERSION) !== HOOK_VERSION || nativeGetProp(PROP_STATE, "installed") !== "installed") {
+        const nowMs = Date.now();
+        if (watcherMismatchSince === 0) watcherMismatchSince = nowMs;
+        if (nowMs - watcherMismatchSince >= 8000) {
+          stopping = true;
+          if (watchTimer !== null) { clearInterval(watchTimer); watchTimer = null; }
+          if (pctTimer !== null) { clearInterval(pctTimer); pctTimer = null; }
+          if (srLockFd >= 0) { closeFn(srLockFd); srLockFd = -1; }
+          const vNow = nativeGetProp(PROP_VERSION, "");
+          if (vNow === "" || vNow === HOOK_VERSION) nativeSetPropRaw(PROP_STATE, valEmpty);
+          fileLog("watcher_stopped_external_confirmed");
+          return;
+        }
         return;
       }
+      watcherMismatchSince = 0;
+      // watcher 阶段每 3s 刷新一次契约属性，防巡检快照期间属性缺失被判 abnormal 触发冗余重注
+      if (++watcherPropRefreshCount >= 6) {
+        watcherPropRefreshCount = 0;
+        writeInstalledProps();
+      }
+      // 保持预热监听器存活：enabled=0 热关闭时 hooks 即使挂上也不写相机（masterEn=false），
+      // 以便热重开 enabled=1 无需重新注入即可恢复。
       const b = findIl2cppBase();
       if (b === null) return;
       if (installHooks(b)) {
@@ -511,6 +632,8 @@ function reportInstalled(reasonTag: string): void {
     } catch (_) {}
   }, 500);
 
-  console.log(`等待智能行车 sr_zoom_native_watcher_started pid=${Process.id}`);
+  // 脚本自身在后台 500ms 纯原生监听等待 libil2cpp 加载；对 SLF 立即上报契约属性与 hooks_installed，
+  // 避免 SLF 因 watcher 阶段缺 requiredOutput 而进入每 60 秒重复注入 Frida Agent 的失败重试风暴。
+  reportInstalled("_watcher_ready");
   fileLog(`watcher_started pid=${Process.id} (waiting il2cpp)`);
 })();

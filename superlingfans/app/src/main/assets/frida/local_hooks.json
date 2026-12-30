@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "releaseSequence": 1,
-  "buildId": "local-a399baad405bed08",
+  "buildId": "local-a39e457f74891403",
   "contracts": [
     {
       "featureId": "advanced_audio",
@@ -1888,11 +1888,85 @@
           "script": {
             "scriptId": "sr_zoom_f410s_hook",
             "assetPath": "frida/sr_zoom_f410s_hook.js",
-            "runtimeVersion": "opensource-sr_zoom_f410s_hook@c1761d53e28c5d06",
-            "bytes": 7442,
-            "sha256": "d27853c9231e209f4b8b337f0a409d40cd10c3397bbf4f3b630f442406dc6699",
+            "runtimeVersion": "opensource-sr_zoom_f410s_hook@9dfce766c4f17ba5",
+            "bytes": 8884,
+            "sha256": "a20d57ebbebb004ca946b2139a178ae0d9fa67458f7b7a5d85f517765f40af4b",
             "planBindings": [
               "plan.sr_zoom|runtime.sr_zoom.ea543535099b535a"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "featureId": "dji_dvr_usb_quota_hook",
+      "variantId": "f410s",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "F410S"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.dvr_usb_quota",
+          "runtimeContractId": "runtime.dvr_usb_quota.7aac0fa3882fb25",
+          "optional": false,
+          "scriptId": "dji_dvr_usb_quota_f410s_hook",
+          "script": {
+            "scriptId": "dji_dvr_usb_quota_f410s_hook",
+            "assetPath": "frida/dji_dvr_usb_quota_f410s_hook.js",
+            "runtimeVersion": "opensource-dji_dvr_usb_quota_f410s_hook@d741ff7e33a6e0d6",
+            "bytes": 247246,
+            "sha256": "a2016983a670570aa42d29bf82052095e76febd3ad105f70623c6aa8748c98ea",
+            "planBindings": [
+              "plan.dvr_usb_quota|runtime.dvr_usb_quota.7aac0fa3882fb25"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "featureId": "dji_dvr_audio_hook",
+      "variantId": "f410s",
+      "highRisk": false,
+      "compatibility": {
+        "models": [
+          "F410S"
+        ],
+        "sdkInts": [
+          28
+        ],
+        "displayIds": [
+          "PREVIEW_ANY"
+        ],
+        "systemVersionCodes": [
+          "PREVIEW_ANY"
+        ]
+      },
+      "plans": [
+        {
+          "planId": "plan.dvr_audio",
+          "runtimeContractId": "runtime.dvr_audio.f8ddd0b4cab4c9de",
+          "optional": false,
+          "scriptId": "dji_dvr_audio_f410s_hook",
+          "script": {
+            "scriptId": "dji_dvr_audio_f410s_hook",
+            "assetPath": "frida/dji_dvr_audio_f410s_hook.js",
+            "runtimeVersion": "opensource-dji_dvr_audio_f410s_hook@00c8c611028cf28d",
+            "bytes": 249398,
+            "sha256": "48d972680d1eb301769bc0e4ff34ed9744788e3b04c4a9776918c3b445695ad0",
+            "planBindings": [
+              "plan.dvr_audio|runtime.dvr_audio.f8ddd0b4cab4c9de"
             ]
           }
         }
@@ -7981,11 +8055,31 @@
     {
       "scriptId": "sr_zoom_f410s_hook",
       "assetPath": "frida/sr_zoom_f410s_hook.js",
-      "runtimeVersion": "opensource-sr_zoom_f410s_hook@c1761d53e28c5d06",
-      "bytes": 7442,
-      "sha256": "d27853c9231e209f4b8b337f0a409d40cd10c3397bbf4f3b630f442406dc6699",
+      "runtimeVersion": "opensource-sr_zoom_f410s_hook@9dfce766c4f17ba5",
+      "bytes": 8884,
+      "sha256": "a20d57ebbebb004ca946b2139a178ae0d9fa67458f7b7a5d85f517765f40af4b",
       "planBindings": [
         "plan.sr_zoom|runtime.sr_zoom.ea543535099b535a"
+      ]
+    },
+    {
+      "scriptId": "dji_dvr_usb_quota_f410s_hook",
+      "assetPath": "frida/dji_dvr_usb_quota_f410s_hook.js",
+      "runtimeVersion": "opensource-dji_dvr_usb_quota_f410s_hook@d741ff7e33a6e0d6",
+      "bytes": 247246,
+      "sha256": "a2016983a670570aa42d29bf82052095e76febd3ad105f70623c6aa8748c98ea",
+      "planBindings": [
+        "plan.dvr_usb_quota|runtime.dvr_usb_quota.7aac0fa3882fb25"
+      ]
+    },
+    {
+      "scriptId": "dji_dvr_audio_f410s_hook",
+      "assetPath": "frida/dji_dvr_audio_f410s_hook.js",
+      "runtimeVersion": "opensource-dji_dvr_audio_f410s_hook@00c8c611028cf28d",
+      "bytes": 249398,
+      "sha256": "48d972680d1eb301769bc0e4ff34ed9744788e3b04c4a9776918c3b445695ad0",
+      "planBindings": [
+        "plan.dvr_audio|runtime.dvr_audio.f8ddd0b4cab4c9de"
       ]
     }
   ]
