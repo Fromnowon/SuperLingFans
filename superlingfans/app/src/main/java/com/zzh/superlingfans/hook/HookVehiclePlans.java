@@ -128,11 +128,42 @@ final class HookVehiclePlans {
                     "debug.lf.sr_zoom_version")
             .mode("debug.lf.sr_zoom_mode", "f410s")
             .profile("debug.lf.sr_zoom_profile", "F410S")
+            .hotDisable("debug.lf.sr_zoom_enabled", "1", "0")
             .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__",
                     "mode=f410s")
             .diagnosticTag("LINGFANS_SR")
             .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
             .waiting("等待智能行车")
+            .build();
+
+    static final HookPlan DVR_USB_QUOTA_F410S = plan(
+            "dji_dvr_usb_quota_f410s_hook", "com.dji.autoivi")
+            .props("debug.lf.dvr_usb_quota_state", "debug.lf.dvr_usb_quota_pid",
+                    "debug.lf.dvr_usb_quota_version")
+            .mode("debug.lf.dvr_usb_quota_mode", "f410s")
+            .profile("debug.lf.dvr_usb_quota_profile", "F410S")
+            .hotDisable("debug.lf.dvr_usb_quota_enabled", "1", "0")
+            .runtimeConfig("com.zzh.superlingfans.action.DVR_USB_QUOTA_CONFIG_CHANGED",
+                    "com.dji.autoivi", "debug.lf.dvr_usb_quota_config_hash")
+            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__",
+                    "mode=f410s")
+            .diagnosticTag("LINGFANS_DVR_QUOTA")
+            .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
+            .waiting("等待行车记录仪")
+            .build();
+
+    static final HookPlan DVR_AUDIO_F410S = plan(
+            "dji_dvr_audio_f410s_hook", "com.dji.autoivi")
+            .props("debug.lf.dvr_audio_state", "debug.lf.dvr_audio_pid",
+                    "debug.lf.dvr_audio_version")
+            .mode("debug.lf.dvr_audio_mode", "f410s")
+            .profile("debug.lf.dvr_audio_profile", "F410S")
+            .hotDisable("debug.lf.dvr_audio_enabled", "1", "0")
+            .requiresOutput("hooks_installed version=__LINGFANS_RUNTIME_VERSION__",
+                    "mode=f410s")
+            .diagnosticTag("LINGFANS_DVR_AUDIO")
+            .forbidsOutput("java_bridge_loaded_but_vm_unavailable", "fatal error=")
+            .waiting("等待行车记录仪")
             .build();
     static final HookPlan HVAC_HUAQIN = plan(
             "hvac_popup_huaqin_hook", "com.car.sgmw.hvac")

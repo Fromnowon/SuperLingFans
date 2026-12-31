@@ -18,6 +18,8 @@ import android.widget.Spinner;
 import android.widget.Switch;
 import android.widget.TextView;
 
+import com.zzh.superlingfans.hook.DvrUsbQuotaConfig;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -79,6 +81,7 @@ final class NativeFeatureEditors {
             case "gesture_config_dialog": value = gestures(body, feature); break;
             case "ordered_items_dialog": value = ordered(body, feature); break;
             case "navi_options_dialog": value = naviOptions(body, feature); break;
+            case "quota_config_dialog": value = dvrQuota(body, feature); break;
             case "toggle_options_dialog": {
                 Switch debug = toggle(body, "调试信息 · 原厂地图红绿灯数据", parse(selected(feature)).optBoolean("debugOverlay"));
                 value = () -> obj("debugOverlay", debug.isChecked()).toString(); break;
@@ -273,6 +276,123 @@ final class NativeFeatureEditors {
 
     private static boolean naviListMode(String value) {
         return value != null && value.indexOf("|list") >= 0;
+    }
+
+    /** 行车记录仪 U 盘配额比例编辑器：三个独立百分比 + 实时合计校验 + 常用方案快捷填充。 */
+    private Supplier<String> dvrQuota(LinearLayout body, JSONObject feature) {
+        JSONObject current = parse(selected(feature));
+        int normal = current.optInt("normal", DvrUsbQuotaConfig.DEFAULT_NORMAL);
+        int emergent = current.optInt("emergent", DvrUsbQuotaConfig.DEFAULT_EMERGENT);
+        int album = current.optInt("album", DvrUsbQuotaConfig.DEFAULT_ALBUM);
+        if (DvrUsbQuotaConfig.validateMessage(normal, emergent, album) != null) {
+            normal = DvrUsbQuotaConfig.DEFAULT_NORMAL;
+            emergent = DvrUsbQuotaConfig.DEFAULT_EMERGENT;
+            album = DvrUsbQuotaConfig.DEFAULT_ALBUM;
+        }
+
+        host.section(body, "空间分配比例（%）",
+                "按 U 盘总容量计算，普通、紧急、相册三项之和必须等于 100。保存后立即热生效，不重启行车记录仪。");
+
+        LinearLayout card = card(body);
+        EditText normalEdit = quotaInputRow(card, "普通视频（循环）", normal);
+        EditText emergentEdit = quotaInputRow(card, "紧急视频", emergent);
+        EditText albumEdit = quotaInputRow(card, "相册图片", album);
+
+        TextView summary = ui().label("", 22, ui().accent, true);
+        ui().space(card, 10);
+        card.addView(summary);
+
+        Runnable refreshSummary = () -> {
+            Integer n = parseIntSafe(normalEdit.getText().toString());
+            Integer e = parseIntSafe(emergentEdit.getText().toString());
+            Integer a = parseIntSafe(albumEdit.getText().toString());
+            if (n == null || e == null || a == null) {
+                summary.setText("请填写完整的整数百分比");
+                summary.setTextColor(ui().warning);
+                return;
+            }
+            String err = DvrUsbQuotaConfig.validateMessage(n, e, a);
+            summary.setText(err == null
+                    ? String.format(java.util.Locale.ROOT, "合计 100%%：普通 %d%% · 紧急 %d%% · 相册 %d%%", n, e, a)
+                    : err);
+            summary.setTextColor(err == null ? ui().accent : ui().warning);
+        };
+        normalEdit.addTextChangedListener(watcher(refreshSummary));
+        emergentEdit.addTextChangedListener(watcher(refreshSummary));
+        albumEdit.addTextChangedListener(watcher(refreshSummary));
+        refreshSummary.run();
+
+        ui().space(body, 6);
+        body.addView(ui().label("常用方案（点击填入后可继续微调）", 18, ui().muted, false));
+        ui().space(body, 8);
+        LinearLayout presets = ui().row();
+        presets.addView(quotaPresetButton("均衡 88/10/2", normalEdit, emergentEdit, albumEdit,
+                DvrUsbQuotaConfig.DEFAULT_NORMAL, DvrUsbQuotaConfig.DEFAULT_EMERGENT, DvrUsbQuotaConfig.DEFAULT_ALBUM), weight());
+        ui().gap(presets, 8);
+        presets.addView(quotaPresetButton("长循环 92/6/2", normalEdit, emergentEdit, albumEdit, 92, 6, 2), weight());
+        ui().gap(presets, 8);
+        presets.addView(quotaPresetButton("多紧急 80/15/5", normalEdit, emergentEdit, albumEdit, 80, 15, 5), weight());
+        body.addView(presets);
+
+        ui().space(body, 12);
+        body.addView(ui().label("提示：参考 128G U 盘，均衡方案约为普通 110G / 紧急 12.5G / 相册 2.5G。调小紧急比例不会删除已有紧急视频；若当前紧急视频占用已超过新配额，请先在记录仪内导出或清理部分紧急视频。",
+                18, ui().muted, false));
+
+        return () -> {
+            Integer n = parseIntSafe(normalEdit.getText().toString());
+            Integer e = parseIntSafe(emergentEdit.getText().toString());
+            Integer a = parseIntSafe(albumEdit.getText().toString());
+            if (n == null || e == null || a == null) {
+                host.toast("请填写完整的整数百分比");
+                return null;
+            }
+            String err = DvrUsbQuotaConfig.validateMessage(n, e, a);
+            if (err != null) {
+                host.toast(err);
+                return null;
+            }
+            return DvrUsbQuotaConfig.of(n, e, a).toJson();
+        };
+    }
+
+    private EditText quotaInputRow(LinearLayout card, String labelText, int initialValue) {
+        ui().space(card, 6);
+        LinearLayout row = ui().row();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.addView(ui().label(labelText, 22, ui().text, false), weight());
+        EditText edit = new EditText(host.activity);
+        edit.setText(String.valueOf(initialValue));
+        edit.setTextColor(ui().text);
+        edit.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 24);
+        edit.setInputType(InputType.TYPE_CLASS_NUMBER);
+        edit.setSingleLine(true);
+        edit.setGravity(Gravity.CENTER);
+        row.addView(edit, new LinearLayout.LayoutParams(ui().px(140), ui().px(76)));
+        ui().gap(row, 10);
+        row.addView(ui().label("%", 22, ui().text, false));
+        card.addView(row);
+        return edit;
+    }
+
+    private NativeViews.ActionButton quotaPresetButton(String label, EditText normal, EditText emergent,
+                                                        EditText album, int n, int e, int a) {
+        NativeViews.ActionButton button = ui().button(label, false, () -> {
+            normal.setText(String.valueOf(n));
+            emergent.setText(String.valueOf(e));
+            album.setText(String.valueOf(a));
+        });
+        button.setLayoutParams(new LinearLayout.LayoutParams(0, ui().px(84), 1));
+        return button;
+    }
+
+    private static Integer parseIntSafe(String raw) {
+        try {
+            String s = raw == null ? "" : raw.trim();
+            if (s.isEmpty()) return null;
+            return Integer.parseInt(s);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
     }
 
     private Supplier<String> gestures(LinearLayout body, JSONObject feature) {

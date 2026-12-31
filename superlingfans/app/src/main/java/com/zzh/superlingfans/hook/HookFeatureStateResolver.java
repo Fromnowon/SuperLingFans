@@ -117,6 +117,7 @@ final class HookFeatureStateResolver {
                 || "gesture_config_dialog".equals(controlType)
                 || "ordered_items_dialog".equals(controlType)
                 || "toggle_options_dialog".equals(controlType)
+                || "quota_config_dialog".equals(controlType)
                 || "range_slider".equals(controlType);
     }
 

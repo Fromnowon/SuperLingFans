@@ -23,7 +23,7 @@ public final class HookCatalogGlobalInvariantTest {
                 "advanced_audio", "location_stability_hook", "floating_activityview_hook",
                 "home_button_hook", "original_launcher_hook", "avm_speed_unlock_hook",
                 "reverse_line_hook", "apa_multi_view_hook",
-                "sr_zoom_hook",
+                "sr_zoom_hook", "dji_dvr_usb_quota_hook", "dji_dvr_audio_hook",
                 "install_confirm_assist_hook", "hvac_popup_hook", "poweroff_block_hook",
                 "log_access_hook", "wifi_auto_recovery_hook", "wifi_latency_fix_hook",
                 "bluetooth_ble_repair_hook", "f511s_door_state_hook",
@@ -40,7 +40,7 @@ public final class HookCatalogGlobalInvariantTest {
         Map<String, String> expectedGroups = expectedGroups();
         Map<String, String> expectedDescriptions = expectedDescriptions();
 
-        assertEquals(37, HookCatalog.all().size());
+        assertEquals(39, HookCatalog.all().size());
         Set<String> uniqueIds = new HashSet<>();
         for (int index = 0; index < HookCatalog.all().size(); index++) {
             HookCatalog.Feature feature = HookCatalog.all().get(index);
@@ -106,7 +106,8 @@ public final class HookCatalogGlobalInvariantTest {
     private static Map<String, String> expectedGroups() {
         Map<String, String> expected = new LinkedHashMap<>();
         putAll(expected, "车辆功能与状态", "advanced_audio", "avm_speed_unlock_hook",
-                "reverse_line_hook", "poweroff_block_hook", "f511s_door_state_hook");
+                "reverse_line_hook", "poweroff_block_hook", "f511s_door_state_hook",
+                "dji_dvr_usb_quota_hook", "dji_dvr_audio_hook");
         putAll(expected, "地图与导航", "location_stability_hook");
         putAll(expected, "应用与多窗口", "floating_activityview_hook",
                 "original_launcher_hook");
@@ -139,6 +140,8 @@ public final class HookCatalogGlobalInvariantTest {
         expected.put("reverse_line_hook", "换装 1920×1080 屏幕后，校正倒车辅助线的显示比例，让辅助线与倒车影像对齐");
         expected.put("apa_multi_view_hook", "在泊车界面双击屏幕，快速显示或隐藏多视角泊车画面");
         expected.put("sr_zoom_hook", "开启辅助驾驶或打转向灯时自动缩小 SR 画面，转向灯熄灭后恢复");
+        expected.put("dji_dvr_usb_quota_hook", "修复循环录像存满 U 盘后挤占紧急录像空间的问题");
+        expected.put("dji_dvr_audio_hook", "行车记录仪录像时同步录制车内麦克风声音");
         expected.put("install_confirm_assist_hook", "安装应用或授予系统权限时，页面开关和确认按钮都能正常点击");
         expected.put("hvac_popup_hook", "调节空调时不再自动跳出原车空调页面");
         expected.put("poweroff_block_hook", "车辆准备下电时，自动取消关机并隐藏提醒弹窗");

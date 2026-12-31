@@ -26,7 +26,9 @@ final class HookFeatureMutationPolicy {
     static String resolveInitialEnableValue(@NonNull String featureId,
                                             @Nullable String selected,
                                             @Nullable String initialValue) {
-        return TOPBAR_CONFIG_FEATURE_ID.equals(featureId) && "off".equals(selected)
+        return (TOPBAR_CONFIG_FEATURE_ID.equals(featureId)
+                || "dji_dvr_usb_quota_hook".equals(featureId)
+                || "sr_zoom_hook".equals(featureId)) && "off".equals(selected)
                 && initialValue != null ? initialValue : selected;
     }
 

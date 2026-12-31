@@ -2085,6 +2085,30 @@
         "-B",
         "iife"
       ]
+    },
+    {
+      "id": "dji_dvr_usb_quota_f410s_hook",
+      "source": "tools/frida-agent/src/dji_dvr_usb_quota_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/dji_dvr_usb_quota_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
+    },
+    {
+      "id": "dji_dvr_audio_f410s_hook",
+      "source": "tools/frida-agent/src/dji_dvr_audio_f410s_hook.ts",
+      "kind": "cloud_hook",
+      "output": "tools/superlingfans-release/staging/plugins/dji_dvr_audio_f410s_hook.sl",
+      "compileOptions": [
+        "-S",
+        "-c",
+        "-B",
+        "iife"
+      ]
     }
   ]
 }

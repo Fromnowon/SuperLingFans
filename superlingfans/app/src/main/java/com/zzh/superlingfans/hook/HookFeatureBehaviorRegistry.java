@@ -48,6 +48,8 @@ public final class HookFeatureBehaviorRegistry {
         behaviors.put("sgmw_navi_optimization_config",
                 new SgmwNaviOptimizationFeatureBehavior());
         behaviors.put("wifi_auto_recovery_interval", new WifiAutoRecoveryFeatureBehavior());
+        behaviors.put("dvr_usb_quota_config", new DvrUsbQuotaFeatureBehavior());
+        behaviors.put("sr_zoom_blink_scale", new SrZoomBlinkScaleBehavior());
         behaviors.put("bluetooth_ble_repair", new BluetoothBleRepairFeatureBehavior());
         for (HookCatalog.Feature feature : HookCatalog.all()) {
             if (!"variant".equals(feature.behaviorKey)) get(feature.behaviorKey);
