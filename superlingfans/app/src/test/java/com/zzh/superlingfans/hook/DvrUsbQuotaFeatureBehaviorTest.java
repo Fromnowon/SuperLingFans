@@ -101,7 +101,7 @@ public final class DvrUsbQuotaFeatureBehaviorTest {
         assertNotNull(feature);
         assertEquals("quota_config_dialog", feature.controlType);
         assertEquals("dvr_usb_quota_config", feature.behaviorKey);
-        assertEquals(DvrUsbQuotaConfig.DEFAULT.toJson(), feature.defaultValue);
+        assertEquals("off", feature.defaultValue);
 
         VehicleProfileResolver.Profile f410s = new VehicleProfileResolver(command -> {
             if ("getprop ro.build.version.sdk".equals(command)) return "28";
@@ -112,8 +112,12 @@ public final class DvrUsbQuotaFeatureBehaviorTest {
         assertNotNull(variant);
         assertEquals("quota_config_dialog", variant.controlType);
         assertEquals("dvr_usb_quota_config", variant.behaviorKey);
-        assertEquals(DvrUsbQuotaConfig.DEFAULT.toJson(), variant.defaultValue);
+        assertEquals("off", variant.defaultValue);
         assertEquals(DvrUsbQuotaConfig.DEFAULT.toJson(), variant.initialValue);
+        assertEquals("off", HookEnginePreferenceStore.resolveValue(
+                null, variant.behaviorKey, variant.defaultValue, behavior, false));
+        assertEquals("off", HookEnginePreferenceStore.resolveValue(
+                "false", variant.behaviorKey, variant.defaultValue, behavior, false));
         assertTrue(variant.primaryPlan.hasHotDisable());
         assertTrue(variant.primaryPlan.hasRuntimeConfigUpdate());
         assertEquals("com.dji.autoivi", variant.primaryPlan.runtimeConfigTargetPackage);

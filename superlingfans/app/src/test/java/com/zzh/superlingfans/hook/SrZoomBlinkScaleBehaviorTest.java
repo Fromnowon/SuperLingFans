@@ -67,7 +67,7 @@ public final class SrZoomBlinkScaleBehaviorTest {
         assertNotNull(feature);
         assertEquals("range_slider", feature.controlType);
         assertEquals("sr_zoom_blink_scale", feature.behaviorKey);
-        assertEquals("100", feature.defaultValue);
+        assertEquals("off", feature.defaultValue);
 
         VehicleProfileResolver.Profile f410s = new VehicleProfileResolver(command -> {
             if ("getprop ro.build.version.sdk".equals(command)) return "28";
@@ -78,8 +78,12 @@ public final class SrZoomBlinkScaleBehaviorTest {
         assertNotNull(variant);
         assertEquals("range_slider", variant.controlType);
         assertEquals("sr_zoom_blink_scale", variant.behaviorKey);
-        assertEquals("100", variant.defaultValue);
+        assertEquals("off", variant.defaultValue);
         assertEquals("100", variant.initialValue);
+        assertEquals("off", HookEnginePreferenceStore.resolveValue(
+                null, variant.behaviorKey, variant.defaultValue, behavior, false));
+        assertEquals("off", HookEnginePreferenceStore.resolveValue(
+                "false", variant.behaviorKey, variant.defaultValue, behavior, false));
         assertEquals("打灯缩放强度", variant.rangeLabel);
         assertEquals("%", variant.rangeUnit);
         assertNotNull(variant.options);

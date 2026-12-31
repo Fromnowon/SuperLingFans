@@ -78,7 +78,7 @@ final class HookVehicleVariants {
         return isModel(profile, "F410S") ? new Variant(SR_ZOOM_F410S,
                 "range_slider", "sr_zoom_blink_scale",
                 "打灯缩放强度：0% 为 App 原始默认比例，100% 为当前打灯缩放比例",
-                SrZoomBlinkScaleBehavior.DEFAULT_PCT, SrZoomBlinkScaleBehavior.DEFAULT_PCT,
+                "off", SrZoomBlinkScaleBehavior.DEFAULT_PCT,
                 srZoomBlinkOptions(), "打灯缩放强度", "%") : null;
     }
 
@@ -95,7 +95,7 @@ final class HookVehicleVariants {
         return isModel(profile, "F410S") ? new Variant(DVR_USB_QUOTA_F410S,
                 "quota_config_dialog", "dvr_usb_quota_config",
                 "配置普通视频、紧急视频与相册的空间占比",
-                DvrUsbQuotaConfig.DEFAULT.toJson(), DvrUsbQuotaConfig.DEFAULT.toJson(),
+                "off", DvrUsbQuotaConfig.DEFAULT.toJson(),
                 Collections.emptyList()) : null;
     }
 
